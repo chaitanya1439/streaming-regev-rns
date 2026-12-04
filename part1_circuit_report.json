@@ -1,0 +1,1150 @@
+{
+  "metadata": {
+    "title": "2D Clifford+Toffoli Streaming Regev IQPE",
+    "description": "FIXED v2: MSB-first Kitaev IQPE, semi-classical feedback before second H, correct phase reconstruction",
+    "N_values": [
+      15,
+      21,
+      35,
+      77,
+      143
+    ],
+    "shots": 12,
+    "seed": 42,
+    "total_elapsed_s": 7.26
+  },
+  "results": {
+    "15": {
+      "N": 15,
+      "d": 2,
+      "B": 3,
+      "total_qubits": 18,
+      "gate_counts": {
+        "x": 631,
+        "h": 12,
+        "ccx": 3528,
+        "cx": 726,
+        "reset": 42,
+        "measure": 6
+      },
+      "total_gates": 4945,
+      "depth": 3864,
+      "ccx_count": 3528,
+      "zero_unitarygate_check": "PASS",
+      "counts": {
+        "001000": 8,
+        "000000": 4
+      },
+      "simulator": "StatevectorTrajectorySimulator",
+      "phase_vectors": {
+        "001000": {
+          "count": 8,
+          "phase0": 0.5,
+          "phase1": 0.0,
+          "inner_product_v_r": 1.0,
+          "inner_product_mod1": 0.0
+        },
+        "000000": {
+          "count": 4,
+          "phase0": 0.0,
+          "phase1": 0.0,
+          "inner_product_v_r": 0.0,
+          "inner_product_mod1": 0.0
+        }
+      },
+      "true_phases": [
+        0.5,
+        1.0
+      ],
+      "good_samples": 2,
+      "total_samples": 2,
+      "noisy": {
+        "N": 15,
+        "d": 2,
+        "B": 3,
+        "total_qubits": 18,
+        "gate_counts": {
+          "x": 631,
+          "h": 12,
+          "ccx": 3528,
+          "cx": 726,
+          "reset": 42,
+          "measure": 6
+        },
+        "total_gates": 4945,
+        "depth": 3864,
+        "ccx_count": 3528,
+        "zero_unitarygate_check": "PASS",
+        "counts": {
+          "011010": 1,
+          "100010": 1,
+          "010000": 1,
+          "101001": 1,
+          "010111": 1,
+          "000000": 1,
+          "110011": 1,
+          "111110": 1,
+          "100001": 1,
+          "100100": 1,
+          "001011": 1,
+          "110010": 1
+        },
+        "simulator": "StatevectorTrajectorySimulator",
+        "phase_vectors": {
+          "011010": {
+            "count": 1,
+            "phase0": 0.75,
+            "phase1": 0.25,
+            "inner_product_v_r": 1.75,
+            "inner_product_mod1": 0.25
+          },
+          "100010": {
+            "count": 1,
+            "phase0": 0.125,
+            "phase1": 0.25,
+            "inner_product_v_r": 0.5,
+            "inner_product_mod1": 0.5
+          },
+          "010000": {
+            "count": 1,
+            "phase0": 0.25,
+            "phase1": 0.0,
+            "inner_product_v_r": 0.5,
+            "inner_product_mod1": 0.5
+          },
+          "101001": {
+            "count": 1,
+            "phase0": 0.625,
+            "phase1": 0.5,
+            "inner_product_v_r": 1.75,
+            "inner_product_mod1": 0.25
+          },
+          "010111": {
+            "count": 1,
+            "phase0": 0.25,
+            "phase1": 0.875,
+            "inner_product_v_r": 1.375,
+            "inner_product_mod1": 0.375
+          },
+          "000000": {
+            "count": 1,
+            "phase0": 0.0,
+            "phase1": 0.0,
+            "inner_product_v_r": 0.0,
+            "inner_product_mod1": 0.0
+          },
+          "110011": {
+            "count": 1,
+            "phase0": 0.375,
+            "phase1": 0.75,
+            "inner_product_v_r": 1.5,
+            "inner_product_mod1": 0.5
+          },
+          "111110": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.375,
+            "inner_product_v_r": 2.125,
+            "inner_product_mod1": 0.125
+          },
+          "100001": {
+            "count": 1,
+            "phase0": 0.125,
+            "phase1": 0.5,
+            "inner_product_v_r": 0.75,
+            "inner_product_mod1": 0.25
+          },
+          "100100": {
+            "count": 1,
+            "phase0": 0.125,
+            "phase1": 0.125,
+            "inner_product_v_r": 0.375,
+            "inner_product_mod1": 0.375
+          },
+          "001011": {
+            "count": 1,
+            "phase0": 0.5,
+            "phase1": 0.75,
+            "inner_product_v_r": 1.75,
+            "inner_product_mod1": 0.25
+          },
+          "110010": {
+            "count": 1,
+            "phase0": 0.375,
+            "phase1": 0.25,
+            "inner_product_v_r": 1.0,
+            "inner_product_mod1": 0.0
+          }
+        },
+        "true_phases": [
+          0.5,
+          1.0
+        ],
+        "good_samples": 3,
+        "total_samples": 12
+      },
+      "elapsed_seconds": 0.24
+    },
+    "21": {
+      "N": 21,
+      "d": 2,
+      "B": 3,
+      "total_qubits": 20,
+      "gate_counts": {
+        "x": 895,
+        "h": 12,
+        "ccx": 8811,
+        "cx": 1122,
+        "reset": 48,
+        "measure": 6
+      },
+      "total_gates": 10894,
+      "depth": 9104,
+      "ccx_count": 8811,
+      "zero_unitarygate_check": "PASS",
+      "counts": {
+        "110101": 3,
+        "011110": 1,
+        "010101": 1,
+        "000000": 4,
+        "101110": 1,
+        "110011": 1,
+        "110111": 1
+      },
+      "simulator": "StatevectorTrajectorySimulator",
+      "phase_vectors": {
+        "110101": {
+          "count": 3,
+          "phase0": 0.375,
+          "phase1": 0.625,
+          "inner_product_v_r": 3.0,
+          "inner_product_mod1": 0.0
+        },
+        "011110": {
+          "count": 1,
+          "phase0": 0.75,
+          "phase1": 0.375,
+          "inner_product_v_r": 3.375,
+          "inner_product_mod1": 0.375
+        },
+        "010101": {
+          "count": 1,
+          "phase0": 0.25,
+          "phase1": 0.625,
+          "inner_product_v_r": 2.625,
+          "inner_product_mod1": 0.375
+        },
+        "000000": {
+          "count": 4,
+          "phase0": 0.0,
+          "phase1": 0.0,
+          "inner_product_v_r": 0.0,
+          "inner_product_mod1": 0.0
+        },
+        "101110": {
+          "count": 1,
+          "phase0": 0.625,
+          "phase1": 0.375,
+          "inner_product_v_r": 3.0,
+          "inner_product_mod1": 0.0
+        },
+        "110011": {
+          "count": 1,
+          "phase0": 0.375,
+          "phase1": 0.75,
+          "inner_product_v_r": 3.375,
+          "inner_product_mod1": 0.375
+        },
+        "110111": {
+          "count": 1,
+          "phase0": 0.375,
+          "phase1": 0.875,
+          "inner_product_v_r": 3.75,
+          "inner_product_mod1": 0.25
+        }
+      },
+      "true_phases": [
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "good_samples": 3,
+      "total_samples": 7,
+      "noisy": {
+        "N": 21,
+        "d": 2,
+        "B": 3,
+        "total_qubits": 20,
+        "gate_counts": {
+          "x": 895,
+          "h": 12,
+          "ccx": 8811,
+          "cx": 1122,
+          "reset": 48,
+          "measure": 6
+        },
+        "total_gates": 10894,
+        "depth": 9104,
+        "ccx_count": 8811,
+        "zero_unitarygate_check": "PASS",
+        "counts": {
+          "010111": 2,
+          "101001": 1,
+          "111001": 1,
+          "110100": 1,
+          "010010": 1,
+          "011001": 1,
+          "100111": 1,
+          "111100": 1,
+          "001001": 1,
+          "011011": 1,
+          "010001": 1
+        },
+        "simulator": "StatevectorTrajectorySimulator",
+        "phase_vectors": {
+          "010111": {
+            "count": 2,
+            "phase0": 0.25,
+            "phase1": 0.875,
+            "inner_product_v_r": 3.375,
+            "inner_product_mod1": 0.375
+          },
+          "101001": {
+            "count": 1,
+            "phase0": 0.625,
+            "phase1": 0.5,
+            "inner_product_v_r": 3.375,
+            "inner_product_mod1": 0.375
+          },
+          "111001": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.5,
+            "inner_product_v_r": 4.125,
+            "inner_product_mod1": 0.125
+          },
+          "110100": {
+            "count": 1,
+            "phase0": 0.375,
+            "phase1": 0.125,
+            "inner_product_v_r": 1.5,
+            "inner_product_mod1": 0.5
+          },
+          "010010": {
+            "count": 1,
+            "phase0": 0.25,
+            "phase1": 0.25,
+            "inner_product_v_r": 1.5,
+            "inner_product_mod1": 0.5
+          },
+          "011001": {
+            "count": 1,
+            "phase0": 0.75,
+            "phase1": 0.5,
+            "inner_product_v_r": 3.75,
+            "inner_product_mod1": 0.25
+          },
+          "100111": {
+            "count": 1,
+            "phase0": 0.125,
+            "phase1": 0.875,
+            "inner_product_v_r": 3.0,
+            "inner_product_mod1": 0.0
+          },
+          "111100": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.125,
+            "inner_product_v_r": 3.0,
+            "inner_product_mod1": 0.0
+          },
+          "001001": {
+            "count": 1,
+            "phase0": 0.5,
+            "phase1": 0.5,
+            "inner_product_v_r": 3.0,
+            "inner_product_mod1": 0.0
+          },
+          "011011": {
+            "count": 1,
+            "phase0": 0.75,
+            "phase1": 0.75,
+            "inner_product_v_r": 4.5,
+            "inner_product_mod1": 0.5
+          },
+          "010001": {
+            "count": 1,
+            "phase0": 0.25,
+            "phase1": 0.5,
+            "inner_product_v_r": 2.25,
+            "inner_product_mod1": 0.25
+          }
+        },
+        "true_phases": [
+          0.3333333333333333,
+          0.3333333333333333
+        ],
+        "good_samples": 4,
+        "total_samples": 11
+      },
+      "elapsed_seconds": 0.54
+    },
+    "35": {
+      "N": 35,
+      "d": 2,
+      "B": 3,
+      "total_qubits": 22,
+      "gate_counts": {
+        "x": 1223,
+        "h": 12,
+        "ccx": 17756,
+        "cx": 1606,
+        "reset": 54,
+        "measure": 6
+      },
+      "total_gates": 20657,
+      "depth": 18165,
+      "ccx_count": 17756,
+      "zero_unitarygate_check": "PASS",
+      "counts": {
+        "100011": 1,
+        "111010": 1,
+        "001001": 1,
+        "101110": 2,
+        "000000": 3,
+        "010101": 1,
+        "110101": 1,
+        "001110": 1,
+        "011110": 1
+      },
+      "simulator": "StatevectorTrajectorySimulator",
+      "phase_vectors": {
+        "100011": {
+          "count": 1,
+          "phase0": 0.125,
+          "phase1": 0.75,
+          "inner_product_v_r": 5.25,
+          "inner_product_mod1": 0.25
+        },
+        "111010": {
+          "count": 1,
+          "phase0": 0.875,
+          "phase1": 0.25,
+          "inner_product_v_r": 6.75,
+          "inner_product_mod1": 0.25
+        },
+        "001001": {
+          "count": 1,
+          "phase0": 0.5,
+          "phase1": 0.5,
+          "inner_product_v_r": 6.0,
+          "inner_product_mod1": 0.0
+        },
+        "101110": {
+          "count": 2,
+          "phase0": 0.625,
+          "phase1": 0.375,
+          "inner_product_v_r": 6.0,
+          "inner_product_mod1": 0.0
+        },
+        "000000": {
+          "count": 3,
+          "phase0": 0.0,
+          "phase1": 0.0,
+          "inner_product_v_r": 0.0,
+          "inner_product_mod1": 0.0
+        },
+        "010101": {
+          "count": 1,
+          "phase0": 0.25,
+          "phase1": 0.625,
+          "inner_product_v_r": 5.25,
+          "inner_product_mod1": 0.25
+        },
+        "110101": {
+          "count": 1,
+          "phase0": 0.375,
+          "phase1": 0.625,
+          "inner_product_v_r": 6.0,
+          "inner_product_mod1": 0.0
+        },
+        "001110": {
+          "count": 1,
+          "phase0": 0.5,
+          "phase1": 0.375,
+          "inner_product_v_r": 5.25,
+          "inner_product_mod1": 0.25
+        },
+        "011110": {
+          "count": 1,
+          "phase0": 0.75,
+          "phase1": 0.375,
+          "inner_product_v_r": 6.75,
+          "inner_product_mod1": 0.25
+        }
+      },
+      "true_phases": [
+        0.16666666666666666,
+        0.16666666666666666
+      ],
+      "good_samples": 4,
+      "total_samples": 9,
+      "noisy": {
+        "N": 35,
+        "d": 2,
+        "B": 3,
+        "total_qubits": 22,
+        "gate_counts": {
+          "x": 1223,
+          "h": 12,
+          "ccx": 17756,
+          "cx": 1606,
+          "reset": 54,
+          "measure": 6
+        },
+        "total_gates": 20657,
+        "depth": 18165,
+        "ccx_count": 17756,
+        "zero_unitarygate_check": "PASS",
+        "counts": {
+          "001011": 1,
+          "111100": 1,
+          "000011": 1,
+          "010010": 1,
+          "111110": 1,
+          "110110": 1,
+          "011110": 1,
+          "110111": 1,
+          "011000": 1,
+          "111011": 1,
+          "010100": 1,
+          "111001": 1
+        },
+        "simulator": "StatevectorTrajectorySimulator",
+        "phase_vectors": {
+          "001011": {
+            "count": 1,
+            "phase0": 0.5,
+            "phase1": 0.75,
+            "inner_product_v_r": 7.5,
+            "inner_product_mod1": 0.5
+          },
+          "111100": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.125,
+            "inner_product_v_r": 6.0,
+            "inner_product_mod1": 0.0
+          },
+          "000011": {
+            "count": 1,
+            "phase0": 0.0,
+            "phase1": 0.75,
+            "inner_product_v_r": 4.5,
+            "inner_product_mod1": 0.5
+          },
+          "010010": {
+            "count": 1,
+            "phase0": 0.25,
+            "phase1": 0.25,
+            "inner_product_v_r": 3.0,
+            "inner_product_mod1": 0.0
+          },
+          "111110": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.375,
+            "inner_product_v_r": 7.5,
+            "inner_product_mod1": 0.5
+          },
+          "110110": {
+            "count": 1,
+            "phase0": 0.375,
+            "phase1": 0.375,
+            "inner_product_v_r": 4.5,
+            "inner_product_mod1": 0.5
+          },
+          "011110": {
+            "count": 1,
+            "phase0": 0.75,
+            "phase1": 0.375,
+            "inner_product_v_r": 6.75,
+            "inner_product_mod1": 0.25
+          },
+          "110111": {
+            "count": 1,
+            "phase0": 0.375,
+            "phase1": 0.875,
+            "inner_product_v_r": 7.5,
+            "inner_product_mod1": 0.5
+          },
+          "011000": {
+            "count": 1,
+            "phase0": 0.75,
+            "phase1": 0.0,
+            "inner_product_v_r": 4.5,
+            "inner_product_mod1": 0.5
+          },
+          "111011": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.75,
+            "inner_product_v_r": 9.75,
+            "inner_product_mod1": 0.25
+          },
+          "010100": {
+            "count": 1,
+            "phase0": 0.25,
+            "phase1": 0.125,
+            "inner_product_v_r": 2.25,
+            "inner_product_mod1": 0.25
+          },
+          "111001": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.5,
+            "inner_product_v_r": 8.25,
+            "inner_product_mod1": 0.25
+          }
+        },
+        "true_phases": [
+          0.16666666666666666,
+          0.16666666666666666
+        ],
+        "good_samples": 2,
+        "total_samples": 12
+      },
+      "elapsed_seconds": 1.09
+    },
+    "77": {
+      "N": 77,
+      "d": 2,
+      "B": 3,
+      "total_qubits": 25,
+      "gate_counts": {
+        "x": 1555,
+        "h": 12,
+        "ccx": 30876,
+        "cx": 2029,
+        "reset": 60,
+        "measure": 6
+      },
+      "total_gates": 34538,
+      "depth": 30858,
+      "ccx_count": 30876,
+      "zero_unitarygate_check": "PASS",
+      "counts": {
+        "100100": 1,
+        "100101": 1,
+        "010100": 2,
+        "110101": 1,
+        "101011": 1,
+        "111111": 1,
+        "011110": 1,
+        "001011": 1,
+        "000001": 1,
+        "101010": 1,
+        "001110": 1
+      },
+      "simulator": "StatevectorTrajectorySimulator",
+      "phase_vectors": {
+        "100100": {
+          "count": 1,
+          "phase0": 0.125,
+          "phase1": 0.125,
+          "inner_product_v_r": 3.75,
+          "inner_product_mod1": 0.25
+        },
+        "100101": {
+          "count": 1,
+          "phase0": 0.125,
+          "phase1": 0.625,
+          "inner_product_v_r": 11.25,
+          "inner_product_mod1": 0.25
+        },
+        "010100": {
+          "count": 2,
+          "phase0": 0.25,
+          "phase1": 0.125,
+          "inner_product_v_r": 5.625,
+          "inner_product_mod1": 0.375
+        },
+        "110101": {
+          "count": 1,
+          "phase0": 0.375,
+          "phase1": 0.625,
+          "inner_product_v_r": 15.0,
+          "inner_product_mod1": 0.0
+        },
+        "101011": {
+          "count": 1,
+          "phase0": 0.625,
+          "phase1": 0.75,
+          "inner_product_v_r": 20.625,
+          "inner_product_mod1": 0.375
+        },
+        "111111": {
+          "count": 1,
+          "phase0": 0.875,
+          "phase1": 0.875,
+          "inner_product_v_r": 26.25,
+          "inner_product_mod1": 0.25
+        },
+        "011110": {
+          "count": 1,
+          "phase0": 0.75,
+          "phase1": 0.375,
+          "inner_product_v_r": 16.875,
+          "inner_product_mod1": 0.125
+        },
+        "001011": {
+          "count": 1,
+          "phase0": 0.5,
+          "phase1": 0.75,
+          "inner_product_v_r": 18.75,
+          "inner_product_mod1": 0.25
+        },
+        "000001": {
+          "count": 1,
+          "phase0": 0.0,
+          "phase1": 0.5,
+          "inner_product_v_r": 7.5,
+          "inner_product_mod1": 0.5
+        },
+        "101010": {
+          "count": 1,
+          "phase0": 0.625,
+          "phase1": 0.25,
+          "inner_product_v_r": 13.125,
+          "inner_product_mod1": 0.125
+        },
+        "001110": {
+          "count": 1,
+          "phase0": 0.5,
+          "phase1": 0.375,
+          "inner_product_v_r": 13.125,
+          "inner_product_mod1": 0.125
+        }
+      },
+      "true_phases": [
+        0.06666666666666667,
+        0.06666666666666667
+      ],
+      "good_samples": 4,
+      "total_samples": 11,
+      "noisy": {
+        "N": 77,
+        "d": 2,
+        "B": 3,
+        "total_qubits": 25,
+        "gate_counts": {
+          "x": 1555,
+          "h": 12,
+          "ccx": 30876,
+          "cx": 2029,
+          "reset": 60,
+          "measure": 6
+        },
+        "total_gates": 34538,
+        "depth": 30858,
+        "ccx_count": 30876,
+        "zero_unitarygate_check": "PASS",
+        "counts": {
+          "111000": 1,
+          "101100": 1,
+          "000101": 2,
+          "000001": 2,
+          "011111": 2,
+          "001001": 1,
+          "000110": 1,
+          "100111": 1,
+          "011001": 1
+        },
+        "simulator": "StatevectorTrajectorySimulator",
+        "phase_vectors": {
+          "111000": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.0,
+            "inner_product_v_r": 13.125,
+            "inner_product_mod1": 0.125
+          },
+          "101100": {
+            "count": 1,
+            "phase0": 0.625,
+            "phase1": 0.125,
+            "inner_product_v_r": 11.25,
+            "inner_product_mod1": 0.25
+          },
+          "000101": {
+            "count": 2,
+            "phase0": 0.0,
+            "phase1": 0.625,
+            "inner_product_v_r": 9.375,
+            "inner_product_mod1": 0.375
+          },
+          "000001": {
+            "count": 2,
+            "phase0": 0.0,
+            "phase1": 0.5,
+            "inner_product_v_r": 7.5,
+            "inner_product_mod1": 0.5
+          },
+          "011111": {
+            "count": 2,
+            "phase0": 0.75,
+            "phase1": 0.875,
+            "inner_product_v_r": 24.375,
+            "inner_product_mod1": 0.375
+          },
+          "001001": {
+            "count": 1,
+            "phase0": 0.5,
+            "phase1": 0.5,
+            "inner_product_v_r": 15.0,
+            "inner_product_mod1": 0.0
+          },
+          "000110": {
+            "count": 1,
+            "phase0": 0.0,
+            "phase1": 0.375,
+            "inner_product_v_r": 5.625,
+            "inner_product_mod1": 0.375
+          },
+          "100111": {
+            "count": 1,
+            "phase0": 0.125,
+            "phase1": 0.875,
+            "inner_product_v_r": 15.0,
+            "inner_product_mod1": 0.0
+          },
+          "011001": {
+            "count": 1,
+            "phase0": 0.75,
+            "phase1": 0.5,
+            "inner_product_v_r": 18.75,
+            "inner_product_mod1": 0.25
+          }
+        },
+        "true_phases": [
+          0.06666666666666667,
+          0.06666666666666667
+        ],
+        "good_samples": 3,
+        "total_samples": 9
+      },
+      "elapsed_seconds": 1.97
+    },
+    "143": {
+      "N": 143,
+      "d": 2,
+      "B": 3,
+      "total_qubits": 28,
+      "gate_counts": {
+        "x": 2003,
+        "h": 12,
+        "ccx": 50530,
+        "cx": 2627,
+        "reset": 66,
+        "measure": 6
+      },
+      "total_gates": 55244,
+      "depth": 50613,
+      "ccx_count": 50530,
+      "zero_unitarygate_check": "PASS",
+      "counts": {
+        "111110": 1,
+        "011001": 2,
+        "111100": 1,
+        "001111": 1,
+        "100001": 1,
+        "011101": 1,
+        "000000": 1,
+        "110110": 2,
+        "111010": 1,
+        "001100": 1
+      },
+      "simulator": "StatevectorTrajectorySimulator",
+      "phase_vectors": {
+        "111110": {
+          "count": 1,
+          "phase0": 0.875,
+          "phase1": 0.375,
+          "inner_product_v_r": 31.875,
+          "inner_product_mod1": 0.125
+        },
+        "011001": {
+          "count": 2,
+          "phase0": 0.75,
+          "phase1": 0.5,
+          "inner_product_v_r": 30.0,
+          "inner_product_mod1": 0.0
+        },
+        "111100": {
+          "count": 1,
+          "phase0": 0.875,
+          "phase1": 0.125,
+          "inner_product_v_r": 28.125,
+          "inner_product_mod1": 0.125
+        },
+        "001111": {
+          "count": 1,
+          "phase0": 0.5,
+          "phase1": 0.875,
+          "inner_product_v_r": 28.125,
+          "inner_product_mod1": 0.125
+        },
+        "100001": {
+          "count": 1,
+          "phase0": 0.125,
+          "phase1": 0.5,
+          "inner_product_v_r": 11.25,
+          "inner_product_mod1": 0.25
+        },
+        "011101": {
+          "count": 1,
+          "phase0": 0.75,
+          "phase1": 0.625,
+          "inner_product_v_r": 31.875,
+          "inner_product_mod1": 0.125
+        },
+        "000000": {
+          "count": 1,
+          "phase0": 0.0,
+          "phase1": 0.0,
+          "inner_product_v_r": 0.0,
+          "inner_product_mod1": 0.0
+        },
+        "110110": {
+          "count": 2,
+          "phase0": 0.375,
+          "phase1": 0.375,
+          "inner_product_v_r": 16.875,
+          "inner_product_mod1": 0.125
+        },
+        "111010": {
+          "count": 1,
+          "phase0": 0.875,
+          "phase1": 0.25,
+          "inner_product_v_r": 30.0,
+          "inner_product_mod1": 0.0
+        },
+        "001100": {
+          "count": 1,
+          "phase0": 0.5,
+          "phase1": 0.125,
+          "inner_product_v_r": 16.875,
+          "inner_product_mod1": 0.125
+        }
+      },
+      "true_phases": [
+        0.03333333333333333,
+        0.06666666666666667
+      ],
+      "good_samples": 9,
+      "total_samples": 10,
+      "noisy": {
+        "N": 143,
+        "d": 2,
+        "B": 3,
+        "total_qubits": 28,
+        "gate_counts": {
+          "x": 2003,
+          "h": 12,
+          "ccx": 50530,
+          "cx": 2627,
+          "reset": 66,
+          "measure": 6
+        },
+        "total_gates": 55244,
+        "depth": 50613,
+        "ccx_count": 50530,
+        "zero_unitarygate_check": "PASS",
+        "counts": {
+          "111000": 1,
+          "000011": 1,
+          "101001": 1,
+          "011100": 1,
+          "000110": 1,
+          "010100": 1,
+          "001100": 1,
+          "101111": 1,
+          "111001": 1,
+          "001111": 1,
+          "010111": 1,
+          "000101": 1
+        },
+        "simulator": "StatevectorTrajectorySimulator",
+        "phase_vectors": {
+          "111000": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.0,
+            "inner_product_v_r": 26.25,
+            "inner_product_mod1": 0.25
+          },
+          "000011": {
+            "count": 1,
+            "phase0": 0.0,
+            "phase1": 0.75,
+            "inner_product_v_r": 11.25,
+            "inner_product_mod1": 0.25
+          },
+          "101001": {
+            "count": 1,
+            "phase0": 0.625,
+            "phase1": 0.5,
+            "inner_product_v_r": 26.25,
+            "inner_product_mod1": 0.25
+          },
+          "011100": {
+            "count": 1,
+            "phase0": 0.75,
+            "phase1": 0.125,
+            "inner_product_v_r": 24.375,
+            "inner_product_mod1": 0.375
+          },
+          "000110": {
+            "count": 1,
+            "phase0": 0.0,
+            "phase1": 0.375,
+            "inner_product_v_r": 5.625,
+            "inner_product_mod1": 0.375
+          },
+          "010100": {
+            "count": 1,
+            "phase0": 0.25,
+            "phase1": 0.125,
+            "inner_product_v_r": 9.375,
+            "inner_product_mod1": 0.375
+          },
+          "001100": {
+            "count": 1,
+            "phase0": 0.5,
+            "phase1": 0.125,
+            "inner_product_v_r": 16.875,
+            "inner_product_mod1": 0.125
+          },
+          "101111": {
+            "count": 1,
+            "phase0": 0.625,
+            "phase1": 0.875,
+            "inner_product_v_r": 31.875,
+            "inner_product_mod1": 0.125
+          },
+          "111001": {
+            "count": 1,
+            "phase0": 0.875,
+            "phase1": 0.5,
+            "inner_product_v_r": 33.75,
+            "inner_product_mod1": 0.25
+          },
+          "001111": {
+            "count": 1,
+            "phase0": 0.5,
+            "phase1": 0.875,
+            "inner_product_v_r": 28.125,
+            "inner_product_mod1": 0.125
+          },
+          "010111": {
+            "count": 1,
+            "phase0": 0.25,
+            "phase1": 0.875,
+            "inner_product_v_r": 20.625,
+            "inner_product_mod1": 0.375
+          },
+          "000101": {
+            "count": 1,
+            "phase0": 0.0,
+            "phase1": 0.625,
+            "inner_product_v_r": 9.375,
+            "inner_product_mod1": 0.375
+          }
+        },
+        "true_phases": [
+          0.03333333333333333,
+          0.06666666666666667
+        ],
+        "good_samples": 3,
+        "total_samples": 12
+      },
+      "elapsed_seconds": 3.42
+    }
+  },
+  "summary": [
+    {
+      "N": 15,
+      "qubits": 18,
+      "gates": 4945,
+      "ccx_count": 3528,
+      "depth": 3864,
+      "unitary": "PASS",
+      "has_ccx": true,
+      "outcomes": 2,
+      "good_samples": 2,
+      "total_samples": 2,
+      "good_ratio": 1.0
+    },
+    {
+      "N": 21,
+      "qubits": 20,
+      "gates": 10894,
+      "ccx_count": 8811,
+      "depth": 9104,
+      "unitary": "PASS",
+      "has_ccx": true,
+      "outcomes": 7,
+      "good_samples": 3,
+      "total_samples": 7,
+      "good_ratio": 0.4286
+    },
+    {
+      "N": 35,
+      "qubits": 22,
+      "gates": 20657,
+      "ccx_count": 17756,
+      "depth": 18165,
+      "unitary": "PASS",
+      "has_ccx": true,
+      "outcomes": 9,
+      "good_samples": 4,
+      "total_samples": 9,
+      "good_ratio": 0.4444
+    },
+    {
+      "N": 77,
+      "qubits": 25,
+      "gates": 34538,
+      "ccx_count": 30876,
+      "depth": 30858,
+      "unitary": "PASS",
+      "has_ccx": true,
+      "outcomes": 11,
+      "good_samples": 4,
+      "total_samples": 11,
+      "good_ratio": 0.3636
+    },
+    {
+      "N": 143,
+      "qubits": 28,
+      "gates": 55244,
+      "ccx_count": 50530,
+      "depth": 50613,
+      "unitary": "PASS",
+      "has_ccx": true,
+      "outcomes": 10,
+      "good_samples": 9,
+      "total_samples": 10,
+      "good_ratio": 0.9
+    }
+  ],
+  "boss_fix_verification": {
+    "uses_real_simulator": "StatevectorTrajectorySimulator",
+    "shared_y_reg": true,
+    "distinct_b_j_not_one": true,
+    "kitaev_iqpe_stages": 6,
+    "kitaev_msb_first": true,
+    "semi_classical_feedback_before_second_h": true,
+    "correct_phase_reconstruction": "sum(m[k]*2^k)/2^B",
+    "assert_clifford_toffoli": true
+  }
+}
