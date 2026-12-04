@@ -54,16 +54,30 @@ Implemented, debugged, and verified end-to-end using **Callidus CLI (`--privacy`
 | Chevignard, Fouque & Schrottenloher (`ePrint 2024/222`, per run) | 2024 | 1,730 | 62,000,000 | $6.87 \times 10^{10}$ | 120.0 h | 310,000,000 |
 | Gidney & Ekerå | 2021 | 6,189 | 20,000,000 | $2.62 \times 10^{9}$ | 8.0 h | 6,666,667 |
 
+### Part 4 — Live IBM Quantum QPU Validation (`ibm_marrakesh`, 156 Qubits)
+
+Executed batched `SamplerV2` circuits (explicit Clifford+Toffoli + dynamic mid-circuit `reset`/`if_else`, `1,024` shots each) on **`ibm_marrakesh`** (**Job ID:** `dc9dg2co36ts73d2es90`, zero credentials stored in repo):
+
+| Experiment | Backend ISA Metrics | Raw QPU Hardware Output (`1,024` shots) | Outcome |
+|---|---|---|---|
+| **2D Streaming Regev IQPE ($N=15$)** | 5 qubits, `56 cz`, depth `226`, 6 dynamic `reset` + `if_else` | `000000`: 537 (`(0.000, 0.000)`), `000100`: 449 (`(0.500, 0.000)`), 14 noise bins: 38 | **96.3% exact phase signal**; `RANSAC+BKZ` recovers **`3 × 5 = 15`** |
+| **Bell Calibration Anchor** | 2 qubits, `1 cz`, depth `7` | `00`: 520, `11`: 491, errors: 13 | **`98.7%` live Bell fidelity** |
+| **RNS `mod 3` Period Kernel** | 3 qubits, `59 cz`, depth `208` | `00`: 428, `01`: 301, `11`: 222, `10`: 73 | NISQ latency/noise phase shift (`mod3_match: false`) |
+| **Full Barenco V-chain ($N=15$, ISA compile only)** | **`44,042 cz`**, depth **`107,059`** | Not submitted (ISA audit only) | Quantifies why full Barenco arithmetic needs FTQC |
+
 ---
 
 ## Reproducing Locally
 
 ```bash
-pip install qiskit numpy scipy
+pip install qiskit qiskit-ibm-runtime numpy scipy
 python3 step1_validate_fix.py
 python3 regev_streaming_engine.py --shots 12 --noise
 python3 regev_lattice_solver.py
 python3 rsa2048_ftqc_benchmark.py
+# Optional live IBM QPU run (requires IBM_QUANTUM_API_KEY & IBM_QUANTUM_CRN env vars):
+python3 ibm_hardware_validation.py
 ```
 
-Full detailed findings and JSON reports: [`BOSS_CHALLENGE_REPORT.md`](BOSS_CHALLENGE_REPORT.md), [`part1_circuit_report.json`](part1_circuit_report.json), [`part2_noise_recovery_report.json`](part2_noise_recovery_report.json), and [`part3_rsa2048_showdown.json`](part3_rsa2048_showdown.json).
+Full detailed findings and JSON reports: [`BOSS_CHALLENGE_REPORT.md`](BOSS_CHALLENGE_REPORT.md), [`part1_circuit_report.json`](part1_circuit_report.json), [`part2_noise_recovery_report.json`](part2_noise_recovery_report.json), [`part3_rsa2048_showdown.json`](part3_rsa2048_showdown.json), and [`part4_ibm_hardware_report.json`](part4_ibm_hardware_report.json).
+

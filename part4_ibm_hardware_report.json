@@ -1,0 +1,193 @@
+{
+  "pipeline": "ibm_hardware_validation",
+  "job_id": "dc9dg2co36ts73d2es90",
+  "timestamp": "2026-12-04T20:41:17",
+  "backend": {
+    "name": "ibm_marrakesh",
+    "num_qubits": 156,
+    "pending_jobs": 8,
+    "operational": true,
+    "basis_gates": [
+      "cz",
+      "id",
+      "rz",
+      "sx",
+      "x",
+      "xslow"
+    ]
+  },
+  "circuits": {
+    "regev_n15_streaming_iqpe": {
+      "num_qubits": 5,
+      "num_clbits": 6,
+      "isa_metrics": {
+        "isa_depth": 226,
+        "isa_ops": {
+          "rz": 100,
+          "cz": 56,
+          "sx": 107,
+          "measure": 6,
+          "reset": 6,
+          "if_else": 6,
+          "x": 4
+        },
+        "num_qubits_isa": 156
+      }
+    },
+    "rns_mod3_period_kernel": {
+      "num_qubits": 3,
+      "num_clbits": 2,
+      "isa_metrics": {
+        "isa_depth": 208,
+        "isa_ops": {
+          "rz": 93,
+          "sx": 105,
+          "x": 9,
+          "cz": 59,
+          "measure": 2,
+          "reset": 2,
+          "if_else": 1
+        },
+        "num_qubits_isa": 156
+      }
+    },
+    "bell_calibration_anchor": {
+      "num_qubits": 2,
+      "num_clbits": 2,
+      "isa_metrics": {
+        "isa_depth": 7,
+        "isa_ops": {
+          "rz": 5,
+          "sx": 3,
+          "cz": 1,
+          "measure": 2
+        },
+        "num_qubits_isa": 156
+      }
+    }
+  },
+  "barenco_vchain_n15_full_metrics": {
+    "isa_depth": 107059,
+    "isa_ops": {
+      "sx": 85940,
+      "rz": 51514,
+      "cz": 44042,
+      "x": 1803,
+      "reset": 42,
+      "measure": 6
+    },
+    "cz_count": 44042,
+    "num_qubits_isa": 156
+  },
+  "hardware_counts_summary": {
+    "regev_n15": {
+      "total_shots": 1024,
+      "num_outcomes": 16,
+      "top_outcomes": [
+        [
+          "000000",
+          537
+        ],
+        [
+          "000100",
+          449
+        ],
+        [
+          "111100",
+          8
+        ],
+        [
+          "100000",
+          7
+        ],
+        [
+          "100100",
+          5
+        ],
+        [
+          "110000",
+          3
+        ],
+        [
+          "010000",
+          3
+        ],
+        [
+          "000110",
+          2
+        ]
+      ]
+    },
+    "rns_mod3": {
+      "total_shots": 1024,
+      "num_outcomes": 4,
+      "top_outcomes": [
+        [
+          "00",
+          428
+        ],
+        [
+          "01",
+          301
+        ],
+        [
+          "11",
+          222
+        ],
+        [
+          "10",
+          73
+        ]
+      ],
+      "peak_phase": 0.0,
+      "mod3_match": false
+    },
+    "bell": {
+      "total_shots": 1024,
+      "num_outcomes": 4,
+      "bell_fidelity": 0.9873046875
+    }
+  },
+  "phase_recovery": {
+    "num_phase_samples": 1024,
+    "phase_range_phi0": [
+      0.0,
+      0.75
+    ],
+    "phase_mean_phi0": 0.2303466796875,
+    "phase_mean_phi1": 0.01953125,
+    "top_rounded_phase_pairs": [
+      [
+        "(0.000, 0.000)",
+        537
+      ],
+      [
+        "(0.500, 0.000)",
+        449
+      ],
+      [
+        "(0.500, 0.875)",
+        8
+      ],
+      [
+        "(0.000, 0.500)",
+        7
+      ],
+      [
+        "(0.500, 0.500)",
+        5
+      ]
+    ]
+  },
+  "regev_lattice_recovery": {
+    "recovered_relation": [
+      0,
+      1
+    ],
+    "recovered_factors": [
+      3,
+      5
+    ],
+    "factor_recovery_success": true
+  }
+}

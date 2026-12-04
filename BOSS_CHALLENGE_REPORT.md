@@ -128,7 +128,20 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 | `part1_circuit_report.json` | Part 1 output: circuit stats + phase vectors |
 | `part2_noise_recovery_report.json` | Part 2 output: factor recovery across 5 N × 4 cr |
 | `part3_rsa2048_showdown.json` | Part 3 output: RSA-2048 resource estimates |
+| `ibm_hardware_validation.py` | Part 4: Live IBM Quantum `ibm_marrakesh` validation |
+| `part4_ibm_hardware_report.json` | Part 4 output: `ibm_marrakesh` QPU counts & lattice recovery |
 | `BOSS_CHALLENGE_REPORT.md` | This file |
+
+---
+
+## Part 4 — Live IBM Quantum QPU Validation (`ibm_marrakesh`, 156 Qubits)
+
+* **Backend:** `ibm_marrakesh` (156 qubits, `basis_gates`: `cz, id, rz, sx, x, xslow`)
+* **Job ID:** `dc9dg2co36ts73d2es90` (`SamplerV2`, `1,024` shots per circuit)
+* **Bell Calibration Anchor:** `1 cz`, `98.7%` fidelity (`00`: 520, `11`: 491, noise: 13)
+* **2D Streaming Regev IQPE ($N=15$):** `56 cz`, ISA depth `226`, 6 dynamic `reset`/`if_else` stages → `000000`: 537 (`(0.000, 0.000)`), `000100`: 449 (`(0.500, 0.000)`), 38 stray noise shots (**96.3% exact phase capture**) → **`regev_lattice_solver.py` recovers `(3, 5) = 15` (`VALID=True`) directly from live IBM QPU shots**.
+* **RNS `mod 3` Period Kernel:** `59 cz`, depth `208` → `00`: 428, `01`: 301, `11`: 222, `10`: 73 (`mod3_match: false` under NISQ noise).
+* **Full Barenco V-chain ($N=15$) ISA Audit:** **`44,042 cz`**, ISA depth **`107,059`** — confirms quantitative NISQ-to-FTQC threshold.
 
 ---
 
