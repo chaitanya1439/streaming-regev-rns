@@ -40,7 +40,10 @@ from ibm_scaled_validation import (
 
 
 def ctrl_mul_mod15_general(qc: QuantumCircuit, ctrl, y, a: int) -> None:
-    """Exact controlled *a mod 15 over ALL 14 elements of (Z/15Z)^* using explicit {cx, ccx}."""
+    """Exact controlled *a mod 15 for all units a in (Z/15Z)* (|(Z/15Z)*|=phi(15)=8: {1,2,4,7,8,11,13,14}) across nonzero 4-bit states."""
+    if a == 1:
+        return
+
     def mul2():
         apply_cswap(qc, ctrl, y[2], y[3])
         apply_cswap(qc, ctrl, y[1], y[2])
@@ -431,12 +434,19 @@ def main() -> None:
     xx_cnt = dict(Counter(raw_lists["bell_xx_witness"]))
     exp_zz = (zz_cnt.get("00", 0) + zz_cnt.get("11", 0) - zz_cnt.get("01", 0) - zz_cnt.get("10", 0)) / args.shots
     exp_xx = (xx_cnt.get("00", 0) + xx_cnt.get("11", 0) - xx_cnt.get("01", 0) - xx_cnt.get("10", 0)) / args.shots
+    se_zz = math.sqrt(max(0.0, 1.0 - exp_zz * exp_zz) / args.shots)
+    se_xx = math.sqrt(max(0.0, 1.0 - exp_xx * exp_xx) / args.shots)
+    bell_lb = (exp_zz + exp_xx) / 2.0
+    bell_lb_ci95 = 1.96 * 0.5 * math.sqrt(se_zz * se_zz + se_xx * se_xx)
     bell_report = {
         "zz_counts": zz_cnt,
         "xx_counts": xx_cnt,
         "exp_ZZ": round(exp_zz, 4),
         "exp_XX": round(exp_xx, 4),
-        "bell_fidelity_rigorous_lower_bound_ZZ_XX": round((exp_zz + exp_xx) / 2.0, 4),
+        "exp_ZZ_ci95": round(1.96 * se_zz, 4),
+        "exp_XX_ci95": round(1.96 * se_xx, 4),
+        "bell_fidelity_rigorous_lower_bound_ZZ_XX": round(bell_lb, 4),
+        "bell_fidelity_lower_bound_ci95": round(bell_lb_ci95, 4),
         "bell_2basis_parity_avg": round(((zz_cnt.get("00", 0) + zz_cnt.get("11", 0)) + (xx_cnt.get("00", 0) + xx_cnt.get("11", 0))) / (2 * args.shots), 4),
     }
 

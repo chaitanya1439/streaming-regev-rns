@@ -82,7 +82,10 @@
     },
     "exp_ZZ": 0.9756,
     "exp_XX": 0.9624,
+    "exp_ZZ_ci95": 0.0067,
+    "exp_XX_ci95": 0.0083,
     "bell_fidelity_rigorous_lower_bound_ZZ_XX": 0.969,
+    "bell_fidelity_lower_bound_ci95": 0.0053,
     "bell_2basis_parity_avg": 0.9845
   },
   "distinct_d4_holdout": {
@@ -274,6 +277,7 @@
     "heldout_joint_parity_rate": 0.5122
   },
   "rns_3ch_true_u2_u1": {
+    "classical_distribution_note": "Bhattacharyya is classical probability distribution overlap (not quantum-state fidelity); mod7 washed to uniform [1013,1051,1013,1019] vs ideal [198,126,61,127].",
     "full_6bit_bhattacharyya_vs_ideal": 0.9317,
     "train_vs_heldout_bhattacharyya": 0.9902,
     "per_channel": {

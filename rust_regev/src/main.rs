@@ -131,8 +131,8 @@ fn main() {
         r#"    {{"d": {}, "B": {}, "scale": {}, "cr": {}, "ransac_success": {}, "ransac_iterations": {}, "peeling_success": {}, "peeling_rounds": {}, "recovered_norm_sq": {}, "lll_row0_dnorm2": {}}}"#,
         r.d, r.B, r.scale, r.cr, r.ransac_success, r.ransac_iterations, r.peeling_success, r.peeling_rounds, r.recovered_norm_sq, r.lll_row0_dnorm2)).collect();
     let ftqc_json: Vec<String> = ftqc_res.sensitivity.iter().map(|m| format!(
-        r#"    {{"label": "{}", "B": {}, "n_factories": {}, "phys_per_factory": {}, "routing_overhead": {}, "total_physical_qubits": {}, "runtime_hours": {:.2}, "qubit_days": {:.1}, "sub_1m_phys": {}}}"#,
-        m.label, m.B, m.n_factories, m.phys_per_factory, m.routing_overhead, m.total_physical_qubits, m.runtime_hours, m.qubit_days, m.sub_1m_phys)).collect();
+        r#"    {{"label": "{}", "B": {}, "n_factories": {}, "phys_per_factory": {}, "routing_overhead": {}, "total_physical_qubits": {}, "runtime_hours": {:.2}, "runtime_hours_compiled_128": {:.2}, "runtime_hours_compiled_256": {:.2}, "qubit_days": {:.1}, "qubit_days_compiled_128": {:.1}, "sub_1m_phys": {}}}"#,
+        m.label, m.B, m.n_factories, m.phys_per_factory, m.routing_overhead, m.total_physical_qubits, m.runtime_hours, m.runtime_hours_compiled_128, m.runtime_hours_compiled_256, m.qubit_days, m.qubit_days_compiled_128, m.sub_1m_phys)).collect();
 
     let prefix = r#"{"runtime":"Pure Rust std (no external crates)","#;
     let json_body = format!(

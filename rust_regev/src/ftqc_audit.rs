@@ -30,7 +30,10 @@ pub struct SensitivityRow {
     pub routing_overhead: f64,
     pub total_physical_qubits: u64,
     pub runtime_hours: f64,
+    pub runtime_hours_compiled_128: f64,
+    pub runtime_hours_compiled_256: f64,
     pub qubit_days: f64,
+    pub qubit_days_compiled_128: f64,
     pub sub_1m_phys: bool,
 }
 
@@ -142,7 +145,10 @@ pub fn run_ftqc_audit() -> FTQCAuditResult {
                     let total_phys = ((raw_phys as f64) * (1.0 + rt)).round() as u64;
                     let eff_cadence_s = (cadence_us * 1e-6) * (1.0 + 0.5 * rt);
                     let runtime_h = (adjusted_toff * eff_cadence_s) / (nf as f64) / 3600.0;
+                    let runtime_h_compiled_128 = runtime_h * compiled_vs_analytical_ratio;
+                    let runtime_h_compiled_256 = runtime_h_compiled_128 * 2.0;
                     let qdays = (total_phys as f64) * runtime_h / 24.0;
+                    let qdays_compiled_128 = (total_phys as f64) * runtime_h_compiled_128 / 24.0;
                     sensitivity.push(SensitivityRow {
                         label: format!("B={} {} x{}, +{:.0}% route", b_val, fname, nf, rt * 100.0),
                         B: b_val,
@@ -151,7 +157,10 @@ pub fn run_ftqc_audit() -> FTQCAuditResult {
                         routing_overhead: rt,
                         total_physical_qubits: total_phys,
                         runtime_hours: runtime_h,
+                        runtime_hours_compiled_128: runtime_h_compiled_128,
+                        runtime_hours_compiled_256: runtime_h_compiled_256,
                         qubit_days: qdays,
+                        qubit_days_compiled_128: qdays_compiled_128,
                         sub_1m_phys: total_phys < 1_000_000,
                     });
                 }
@@ -161,19 +170,21 @@ pub fn run_ftqc_audit() -> FTQCAuditResult {
 
     let mut table = String::new();
     table.push_str(&format!(
-        "{:<6} {:<48} {:>11} | {:>8} | {:>11} | {:>7}\n",
-        "B", "Configuration", "PhysQubits", "Time(h)", "Qubit-Days", "<1M?"
+        "{:<6} {:<44} {:>10} | {:>8} | {:>9} | {:>9} | {:>10} | {:>7}\n",
+        "B", "Configuration", "PhysQubits", "Analyt(h)", "Comp128(h)", "Comp256(h)", "CompQDays", "<1M?"
     ));
-    table.push_str(&"-".repeat(103));
+    table.push_str(&"-".repeat(120));
     table.push('\n');
     for r in &sensitivity {
         table.push_str(&format!(
-            "{:<6} {:<48} {:>11} | {:>8.1} | {:>11.0} | {:>7}\n",
+            "{:<6} {:<44} {:>10} | {:>8.1} | {:>9.1} | {:>9.1} | {:>10.0} | {:>7}\n",
             r.B,
             r.label,
             r.total_physical_qubits,
             r.runtime_hours,
-            r.qubit_days,
+            r.runtime_hours_compiled_128,
+            r.runtime_hours_compiled_256,
+            r.qubit_days_compiled_128,
             if r.sub_1m_phys { "YES" } else { "NO (>1M)" }
         ));
     }
@@ -214,6 +225,8 @@ mod tests {
         let baseline = res.sensitivity.iter().find(|r| r.B == 12 && r.label.contains("Cultivation") && r.label.contains("x1") && r.label.contains("+0%")).expect("baseline row");
         assert_eq!(baseline.total_physical_qubits, 905_240);
         assert!((baseline.runtime_hours - 65.75).abs() < 0.3);
+        assert!((baseline.runtime_hours_compiled_128 - 176.46).abs() < 0.6);
+        assert!((baseline.runtime_hours_compiled_256 - 352.92).abs() < 1.2);
         assert!(baseline.sub_1m_phys);
 
         // +20% routing pushes >1M

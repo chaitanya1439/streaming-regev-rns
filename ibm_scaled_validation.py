@@ -232,6 +232,7 @@ def analyze_d_experiment(
     total_shots = sum(counts.values())
     # Check ground-truth parity invariant on every shot: for subgroup {1,4,11,14}, valid bitstrings have (b0 ^ b1 ^ b2) == 0 on every 3-tuple (4*14 ≡ 11 -> x0 + x1 + x2 ≡ 0 mod 2)!
     exact_parity_shots = 0
+    exact_full_coord_shots = 0
     for bitstr, cnt in counts.items():
         clean = bitstr.replace(" ", "")
         bits = [int(clean[len(clean) - 1 - j]) for j in range(d)]
@@ -242,31 +243,48 @@ def analyze_d_experiment(
                 break
         if triples_ok:
             exact_parity_shots += cnt
+            # Full coordinate check: if d % 3 == 1 (e.g. d=4, d=46), gens[d-1] == gens[0] == 4 implies b[d-1] == b[0]
+            if d % 3 != 1 or bits[d - 1] == bits[0]:
+                exact_full_coord_shots += cnt
 
     parity_fidelity = round(exact_parity_shots / max(1, total_shots), 4)
+    full_coord_fidelity = round(exact_full_coord_shots / max(1, total_shots), 4)
     all_samples = bitstrings_to_phase_samples(counts, d, max_samples=0)
     unique_samples = bitstrings_unique_sorted(counts, d)
 
-    # Use deduplicated high-frequency bitstrings first so a single dominant bin cannot mask other orthogonal samples;
-    # fall back to raw expanded samples only when fewer than (d+12) unique bitstrings exist (e.g. ideal noiseless sims).
+    # First run deterministic deduplicated subset (d+12), then fall back to seeded randomized RANSAC subsets over ALL raw shots
+    import random
     basis_pool = unique_samples if len(unique_samples) >= d + 4 else (unique_samples + all_samples)
-    sub = basis_pool[: min(len(basis_pool), d + 12)]
-    basis = build_dual_integer_matrix(sub, scale, d)
-    res = solve_integer_basis_fpylll(basis, d, samples_for_scoring=all_samples, block_size=20)
-    cands = res.get("candidates") or ([] if not res.get("recovered_vector") else [res["recovered_vector"]])
+    window_len = min(len(basis_pool), d + 12)
+    rng = random.Random(2026 + d)
+    trial_subsets = [basis_pool[:window_len]]
+    if len(all_samples) > window_len:
+        for _ in range(12):
+            trial_subsets.append(rng.sample(all_samples, window_len))
 
     best_rel = []
     best_factors = (0, 0)
     nontrivial_ok = False
-    for cand in cands:
-        # Prefer cross-dim relation >=2 nonzeros and nontrivial factors
-        valid, pq = check_mod_relation_n15(cand, generators)
-        if valid and pq != (0, 0):
-            best_rel = cand
-            best_factors = pq
-            nontrivial_ok = True
-            if sum(1 for x in cand if x != 0) >= 2:
-                break
+    last_res: Dict[str, Any] = {}
+    ransac_trials_used = 0
+    for trial_idx, sub in enumerate(trial_subsets):
+        ransac_trials_used = trial_idx + 1
+        basis = build_dual_integer_matrix(sub, scale, d)
+        res = solve_integer_basis_fpylll(basis, d, samples_for_scoring=all_samples, block_size=20)
+        last_res = res
+        cands = res.get("candidates") or ([] if not res.get("recovered_vector") else [res["recovered_vector"]])
+        for cand in cands:
+            valid, pq = check_mod_relation_n15(cand, generators)
+            if valid and pq != (0, 0):
+                best_rel = cand
+                best_factors = pq
+                nontrivial_ok = True
+                if sum(1 for x in cand if x != 0) >= 2:
+                    break
+        if nontrivial_ok:
+            break
+
+    res = last_res
 
     return {
         "circuit": name,
@@ -274,6 +292,9 @@ def analyze_d_experiment(
         "total_shots": total_shots,
         "exact_multidim_parity_shots": exact_parity_shots,
         "multidim_parity_fidelity": parity_fidelity,
+        "exact_full_coord_shots": exact_full_coord_shots,
+        "full_coord_fidelity": full_coord_fidelity,
+        "ransac_trials_used": ransac_trials_used,
         "unique_bitstrings": len(counts),
         "fpylll_recovered_relation_head": best_rel[:12] if best_rel else res.get("recovered_vector", [])[:12],
         "fpylll_recovered_norm2": sum(x * x for x in best_rel) if best_rel else 0,

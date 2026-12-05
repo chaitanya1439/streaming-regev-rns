@@ -115,9 +115,9 @@ def check_part7_from_raw(audit: Dict[str, Any]) -> Dict[str, Any]:
                 for b in range(0, 44, 3)
             ]
             r["checks"]["d46_parity_fpylll"] = {
-                "computed": f"parity={exact}/{tot}, fpylll_ok={res46['mod15_relation_verified']}",
-                "expected": "0/512 & False",
-                "pass": exact == 0 and res46["mod15_relation_verified"] is False,
+                "computed": f"45q={exact}/512,46q={res46['exact_full_coord_shots']}/512,ransac={res46['ransac_trials_used']},ok={res46['mod15_relation_verified']}",
+                "expected": "0/512, 0/512, >=13 trials, False",
+                "pass": exact == 0 and res46["exact_full_coord_shots"] == 0 and res46["ransac_trials_used"] >= 13 and res46["mod15_relation_verified"] is False,
             }
             r["checks"]["d46_15_triple_rates"] = {
                 "computed": f"min={min(triple_rates):.4f} max={max(triple_rates):.4f}",
@@ -140,10 +140,14 @@ def check_part8_from_raw(report: Dict[str, Any]) -> Dict[str, Any]:
     e_zz = bell_exp_val(zz_cnt)
     e_xx = bell_exp_val(xx_cnt)
     bell_lb = (e_zz + e_xx) / 2.0
+    n_b = len(raw["bell_zz_witness"])
+    se_z = math.sqrt(max(0.0, 1.0 - e_zz * e_zz) / n_b)
+    se_x = math.sqrt(max(0.0, 1.0 - e_xx * e_xx) / n_b)
+    ci95 = 1.96 * 0.5 * math.sqrt(se_z * se_z + se_x * se_x)
     r["checks"]["bell_ZZ_XX_F"] = {
-        "computed": f"ZZ={e_zz:.4f} XX={e_xx:.4f} F>={bell_lb:.4f}",
-        "expected": "round(F,4)==0.9690",
-        "pass": round(e_zz, 4) == 0.9756 and round(e_xx, 4) == 0.9624 and round(bell_lb, 4) == 0.9690,
+        "computed": f"ZZ={e_zz:.4f} XX={e_xx:.4f} F>={bell_lb:.4f}±{ci95:.4f}",
+        "expected": "F=0.9690±0.0053",
+        "pass": round(e_zz, 4) == 0.9756 and round(e_xx, 4) == 0.9624 and round(bell_lb, 4) == 0.9690 and round(ci95, 4) == 0.0053,
     }
 
     # 2. Re-run distinct [2,4,11,13] fpylll discovery on [0:2048) & score on untouched [2048:4096)
