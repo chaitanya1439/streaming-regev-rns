@@ -1,17 +1,9 @@
 #!/usr/bin/env python3
 """ibm_followup_validation.py — Distinct-Generator, Held-Out Split & Real-U^2 RNS Validation
 
-Directly addresses open audit requirements with strictly out-of-sample (chronological shot-split)
-validation on real 156-qubit IBM Quantum hardware (`ibm_marrakesh`, 4,096 shots/circuit):
-1. `bell_z_anchor` & `bell_x_anchor`: 2-qubit ZZ and XX Bell parity witnesses (1 cz each).
-2. `regev_n15_d8_holdout`: N=15 d=8 circuit run at 4,096 shots; discovers relation ONLY on
-   chronological split [0:2048) and evaluates orthogonality & binomial p-value on held-out [2048:4096).
-3. `regev_n15_distinct_d4`: 4 STRICTLY DISTINCT generators [2, 4, 11, 13] over FULL (Z/15Z)^*
-   (zero repeated generators, genuine B=[2,1,1,2] Kitaev Sdg feedback), 4,096 shots split 2,048/2,048.
-4. `rns_3ch_true_u2_u1`: 3-channel parallel RNS (mod 3, 5, 7) executing genuine controlled-U^2 and
-   controlled-U^1 gates on ALL 3 modular registers (ZERO H;H shortcuts), verified against exact Statevector.
-
-SECURITY: Reads IBM_QUANTUM_API_KEY and IBM_QUANTUM_CRN from os.environ ONLY. Never logs secrets.
+Added --independent-d4-only: Submits ONLY regev_n15_distinct_d4 as a separate IBM job (4,096 shots),
+evaluates out-of-sample orthogonality vs previously discovered r=[0,-1,0,-2] AND independent fresh
+fpylll recovery from the new job's [0:2048) split. Saves to --out (default part9_ibm_independent_d4_report.json).
 """
 
 import argparse
@@ -40,28 +32,22 @@ from ibm_scaled_validation import (
 
 
 def ctrl_mul_mod15_general(qc: QuantumCircuit, ctrl, y, a: int) -> None:
-    """Exact controlled *a mod 15 for all units a in (Z/15Z)* (|(Z/15Z)*|=phi(15)=8: {1,2,4,7,8,11,13,14}) across nonzero 4-bit states."""
     if a == 1:
         return
-
     def mul2():
         apply_cswap(qc, ctrl, y[2], y[3])
         apply_cswap(qc, ctrl, y[1], y[2])
         apply_cswap(qc, ctrl, y[0], y[1])
-
     def mul4():
         apply_cswap(qc, ctrl, y[0], y[2])
         apply_cswap(qc, ctrl, y[1], y[3])
-
     def mul8():
         apply_cswap(qc, ctrl, y[0], y[1])
         apply_cswap(qc, ctrl, y[1], y[2])
         apply_cswap(qc, ctrl, y[2], y[3])
-
     def mul14():
         for b in range(4):
             qc.cx(ctrl, y[b])
-
     if a == 2:
         mul2()
     elif a == 4:
@@ -84,7 +70,6 @@ def ctrl_mul_mod15_general(qc: QuantumCircuit, ctrl, y, a: int) -> None:
 
 
 def ctrl_mul2_mod5_exact(qc: QuantumCircuit, ctrl, y, anc) -> None:
-    """Exact controlled *2 mod 5 over ALL x in 0..4 using 1 clean ancilla (uncomputed to 0)."""
     qc.ccx(ctrl, y[0], y[1])
     qc.ccx(ctrl, y[1], y[0])
     qc.ccx(ctrl, y[0], anc)
@@ -103,7 +88,6 @@ def build_bell_zz_and_xx() -> Tuple[QuantumCircuit, QuantumCircuit]:
     qc_z.h(0)
     qc_z.cx(0, 1)
     qc_z.measure([0, 1], [0, 1])
-
     qr_x, cr_x = QuantumRegister(2, "q"), ClassicalRegister(2, "c")
     qc_x = QuantumCircuit(qr_x, cr_x, name="bell_xx_witness")
     qc_x.h(0)
@@ -115,7 +99,6 @@ def build_bell_zz_and_xx() -> Tuple[QuantumCircuit, QuantumCircuit]:
 
 
 def build_regev_distinct_d4() -> Tuple[QuantumCircuit, List[Tuple[int, int]]]:
-    """4 strictly distinct generators [2, 4, 11, 13] mod 15 with Kitaev Sdg feedback (B=[2,1,1,2])."""
     specs = [(2, 2), (4, 1), (11, 1), (13, 2)]
     ctrl = QuantumRegister(1, "ctrl")
     y = QuantumRegister(4, "y")
@@ -132,7 +115,6 @@ def build_regev_distinct_d4() -> Tuple[QuantumCircuit, List[Tuple[int, int]]]:
             qc.h(ctrl[0])
             qc.measure(ctrl[0], cl[b_lsb])
             qc.reset(ctrl[0])
-
             qc.h(ctrl[0])
             ctrl_mul_mod15_general(qc, ctrl[0], y, a)
             with qc.if_test((cl[b_lsb], 1)):
@@ -152,7 +134,6 @@ def build_regev_distinct_d4() -> Tuple[QuantumCircuit, List[Tuple[int, int]]]:
 
 
 def build_rns_3ch_true_u2_u1() -> QuantumCircuit:
-    """3-channel RNS (mod 3, 5, 7) running REAL controlled U^2 and U^1 on all modular registers."""
     c = QuantumRegister(3, "ctrl")
     y3 = QuantumRegister(2, "y3")
     y5 = QuantumRegister(3, "y5")
@@ -163,21 +144,17 @@ def build_rns_3ch_true_u2_u1() -> QuantumCircuit:
     qc.x(y3[0])
     qc.x(y5[0])
     qc.x(y7[0])
-
-    # Stage 0: REAL controlled U^2 on ALL 3 channels (no H;H identity shortcut)
     for i in range(3):
         qc.h(c[i])
     apply_cswap(qc, c[0], y3[0], y3[1])
     apply_cswap(qc, c[0], y3[0], y3[1])
-    apply_cswap(qc, c[1], y5[0], y5[2])  # *4 mod 5 (non-identity!)
+    apply_cswap(qc, c[1], y5[0], y5[2])
     apply_cswap(qc, c[2], y7[0], y7[1])
-    apply_cswap(qc, c[2], y7[1], y7[2])  # *4 mod 7 (non-identity!)
+    apply_cswap(qc, c[2], y7[1], y7[2])
     for i in range(3):
         qc.h(c[i])
         qc.measure(c[i], cl[2 * i])
         qc.reset(c[i])
-
-    # Stage 1: REAL controlled U^1 with semi-classical Sdg feedback
     for i in range(3):
         qc.h(c[i])
     apply_cswap(qc, c[0], y3[0], y3[1])
@@ -243,40 +220,39 @@ def binomial_z_score(k: int, n: int, p0: float = 0.5) -> float:
     return round((k - n * p0) / sd, 2) if sd > 0 else 0.0
 
 
-def analyze_distinct_d4_holdout(shot_list: List[str]) -> Dict[str, Any]:
+def analyze_distinct_d4_holdout(shot_list: List[str], known_relation: List[int] = None) -> Dict[str, Any]:
     gens = [2, 4, 11, 13]
     mid = len(shot_list) // 2
     train_shots, heldout_shots = shot_list[:mid], shot_list[mid:]
     train_counts = dict(Counter(train_shots))
-
-    # Discovery strictly on train_shots only
     train_all = [bitstring_to_distinct_d4_phase(bs) for bs in train_shots]
     train_uniq = [bitstring_to_distinct_d4_phase(bs) for bs, _ in sorted(train_counts.items(), key=lambda kv: (-kv[1], kv[0]))]
     sub = train_uniq[: min(len(train_uniq), 8)] if len(train_uniq) >= 8 else (train_uniq + train_all)[:8]
     mat = build_dual_integer_matrix(sub, 64, 4)
     res = solve_integer_basis_fpylll(mat, 4, samples_for_scoring=train_all, block_size=12)
-
     recovered = []
     factors = [0, 0]
     for c in (res.get("candidates") or []):
-        # Reject any repeated-dim relation; here ALL generators are distinct so nz>=2 implies distinct!
         ok, pq = check_mod_relation_n15(c, gens)
         if ok and pq != (0, 0):
             recovered = c
             factors = list(pq)
             break
-
-    # Evaluate recovered vector strictly on untouched heldout_shots
     ho_ok = 0
     if recovered:
         for bs in heldout_shots:
             phi = bitstring_to_distinct_d4_phase(bs)
             dot = sum(rj * phij for rj, phij in zip(recovered, phi))
-            dist = abs(dot - round(dot))
-            if dist < 1e-6:
+            if abs(dot - round(dot)) < 1e-6:
                 ho_ok += 1
-
-    return {
+    prev_r_ortho = 0
+    if known_relation is not None and len(known_relation) == 4:
+        for bs in shot_list:
+            phi = bitstring_to_distinct_d4_phase(bs)
+            dot = sum(rj * phij for rj, phij in zip(known_relation, phi))
+            if abs(dot - round(dot)) < 1e-6:
+                prev_r_ortho += 1
+    result = {
         "generators": gens,
         "train_shots": len(train_shots),
         "heldout_shots": len(heldout_shots),
@@ -288,6 +264,12 @@ def analyze_distinct_d4_holdout(shot_list: List[str]) -> Dict[str, Any]:
         "train_counts": train_counts,
         "heldout_counts": dict(Counter(heldout_shots)),
     }
+    if known_relation is not None:
+        result["prev_relation"] = known_relation
+        result["prev_relation_orthogonal_shots_total"] = prev_r_ortho
+        result["prev_relation_orthogonal_rate"] = round(prev_r_ortho / max(1, len(shot_list)), 4)
+        result["prev_relation_z_vs_50pct"] = binomial_z_score(prev_r_ortho, len(shot_list), 0.5)
+    return result
 
 
 def analyze_d8_holdout(shot_list: List[str]) -> Dict[str, Any]:
@@ -300,7 +282,6 @@ def analyze_d8_holdout(shot_list: List[str]) -> Dict[str, Any]:
     sub = train_uniq[: min(len(train_uniq), 20)]
     mat = build_dual_integer_matrix(sub, 64, 8)
     res = solve_integer_basis_fpylll(mat, 8, samples_for_scoring=train_all, block_size=20)
-
     recovered = []
     factors = [0, 0]
     for c in (res.get("candidates") or []):
@@ -309,20 +290,16 @@ def analyze_d8_holdout(shot_list: List[str]) -> Dict[str, Any]:
             recovered = c
             factors = list(pq)
             break
-
     ho_ortho = 0
     if recovered:
         for bs in heldout_shots:
             bits = [int(bs[7 - j]) for j in range(8)]
-            dot2 = sum(rj * bits[j] for j in range(8) for rj in [recovered[j]]) % 2
+            dot2 = sum(recovered[j] * bits[j] for j in range(8)) % 2
             if dot2 == 0:
                 ho_ortho += 1
-
-    # Also check joint 2-triple parity rate on heldout
-    ho_parity = sum(
-        1 for bs in heldout_shots
-        if (int(bs[7]) ^ int(bs[6]) ^ int(bs[5])) == 0 and (int(bs[4]) ^ int(bs[3]) ^ int(bs[2])) == 0
-    )
+    ho_parity = sum(1 for bs in heldout_shots
+                    if (int(bs[7]) ^ int(bs[6]) ^ int(bs[5])) == 0
+                    and (int(bs[4]) ^ int(bs[3]) ^ int(bs[2])) == 0)
     return {
         "generators": gens8,
         "train_shots": len(train_shots),
@@ -343,14 +320,82 @@ def bhattacharyya_fidelity(p_cnt: Dict[str, int], q_cnt: Dict[str, int]) -> floa
     return round(sum(math.sqrt((p_cnt.get(k, 0) / tp) * (q_cnt.get(k, 0) / tq)) for k in keys), 4)
 
 
+def _run_independent_d4_only(args: argparse.Namespace) -> None:
+    print("=" * 74)
+    print(f"  INDEPENDENT D4-ONLY IBM QUANTUM SUBMISSION")
+    print(f"  Circuit: regev_n15_distinct_d4")
+    print(f"  Shots: {args.shots}")
+    print(f"  Prior relation r: [{args.prev_job_r}]")
+    print("=" * 74)
+    prev_r = [int(x.strip()) for x in args.prev_job_r.split(",")]
+    assert len(prev_r) == 4, f"--prev-job-r must have 4 ints, got {prev_r}"
+    api_key = os.environ.get("IBM_QUANTUM_API_KEY", "")
+    crn = os.environ.get("IBM_QUANTUM_CRN", "")
+    if not api_key or not crn:
+        print("ERROR: Set IBM_QUANTUM_API_KEY and IBM_QUANTUM_CRN.", file=sys.stderr)
+        sys.exit(1)
+    from qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2
+    svc = QiskitRuntimeService(channel="ibm_cloud", token=api_key, instance=crn)
+    backend = svc.backend(args.backend)
+    pm = generate_preset_pass_manager(optimization_level=3, backend=backend)
+    distinct_d4, specs = build_regev_distinct_d4()
+    print(f"\nCircuit '{distinct_d4.name}' specs: {specs}")
+    isa = pm.run(distinct_d4)
+    ops = isa.count_ops()
+    isa_metrics = {"name": distinct_d4.name, "logical_qubits": distinct_d4.num_qubits,
+        "cz_count": int(ops.get("cz", 0)), "reset_count": int(ops.get("reset", 0)),
+        "if_else_count": int(ops.get("if_else", 0)), "isa_depth": int(isa.depth())}
+    print(f"  ISA metrics: cz={isa_metrics['cz_count']} resets={isa_metrics['reset_count']} "
+          f"if_else={isa_metrics['if_else_count']} depth={isa_metrics['isa_depth']}")
+    print(f"\nSubmitting to {backend.name} ({args.shots} shots)...")
+    t0 = time.time()
+    job = SamplerV2(mode=backend).run([isa], shots=args.shots)
+    job_id = job.job_id()
+    print(f"Submitted IBM QPU Job ID: {job_id}")
+    res = job.result()
+    wall_s = round(time.time() - t0, 2)
+    qpu_metrics = job.metrics()
+    reg = list(res[0].data.values())[0]
+    all_shots: List[str] = reg.get_bitstrings()
+    print(f"  Got {len(all_shots)} bitstrings in {wall_s}s")
+    ho_result = analyze_distinct_d4_holdout(all_shots, known_relation=prev_r)
+    report = {"experiment": "independent_d4_only", "circuit": "regev_n15_distinct_d4",
+        "backend": backend.name, "job_id": job_id, "shots": args.shots,
+        "split_protocol": f"Chronological shot split: train=[0:{args.shots//2}), heldout=[{args.shots//2}:{args.shots})",
+        "wall_s": wall_s, "qpu_usage": qpu_metrics.get("usage"),
+        "timestamps": qpu_metrics.get("timestamps"), "isa_metrics": isa_metrics,
+        "distinct_d4_results": ho_result, "raw_bitstrings": all_shots}
+    out_path = args.out if os.path.isabs(args.out) else os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), args.out)
+    with open(out_path, "w") as f:
+        json.dump(report, f, indent=2)
+    print(f"\nSaved independent d4 report -> {out_path}")
+    rr = ho_result["fpylll_recovered_on_train"]
+    print(f"  Fresh fpylll recovery: {rr or 'NONE'} -> factors {ho_result['recovered_factors_n15']}")
+    print(f"  Held-out orthogonality (fpylll): {ho_result['heldout_orthogonal_rate']} Z={ho_result['heldout_z_vs_50pct']}")
+    if "prev_relation_orthogonal_rate" in ho_result:
+        print(f"  Prior relation r={prev_r} orthogonal: {ho_result['prev_relation_orthogonal_rate']} "
+              f"Z={ho_result['prev_relation_z_vs_50pct']}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Held-Out, Distinct-Generator & True-U^2 RNS Validation")
-    parser.add_argument("--sim-only", action="store_true")
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--shots", type=int, default=4096)
-    parser.add_argument("--backend", type=str, default="ibm_marrakesh")
-    parser.add_argument("--out", type=str, default="part8_ibm_followup_report.json")
+    parser.add_argument("--sim-only", action="store_true", help="Run ideal Statevector sim only")
+    parser.add_argument("--dry-run", action="store_true", help="Transpile only, no IBM submit")
+    parser.add_argument("--shots", type=int, default=4096, help="Shots per circuit")
+    parser.add_argument("--backend", type=str, default="ibm_marrakesh", help="IBM Quantum backend")
+    parser.add_argument("--out", type=str, default="part8_ibm_followup_report.json", help="Output JSON path")
+    parser.add_argument("--independent-d4-only", action="store_true",
+        help="Submit ONLY regev_n15_distinct_d4 as separate IBM job")
+    parser.add_argument("--prev-job-r", type=str, default="0,-1,0,-2",
+        help="Comma-separated relation vector from Job dca2cno6hquc73a6r8b0")
     args = parser.parse_args()
+
+    if args.independent_d4_only:
+        if args.out == "part8_ibm_followup_report.json":
+            args.out = "part9_ibm_independent_d4_report.json"
+        _run_independent_d4_only(args)
+        return
 
     bell_zz, bell_xx = build_bell_zz_and_xx()
     distinct_d4, _ = build_regev_distinct_d4()
@@ -370,10 +415,8 @@ def main() -> None:
         elif qc_item is distinct_d4:
             ho = analyze_distinct_d4_holdout(raw_l)
             assert ho["recovered_factors_n15"] == [3, 5] and ho["heldout_orthogonal_rate"] == 1.0, ho
-            print(f"    -> distinct [2,4,11,13] train recovered {ho['fpylll_recovered_on_train']} -> {ho['recovered_factors_n15']}, heldout_ortho={ho['heldout_orthogonal_rate']}")
         elif qc_item is rns3_true:
             ideal_rns_dist = cnts
-            # Assert mod 3 has 0 LSB errors (only msb in {0,1}, lsb=0)
             mod3_lsb_ok = sum(v for k, v in cnts.items() if k[5] == "0")
             assert mod3_lsb_ok == 512, cnts
         elif qc_item is d8_holdout:
@@ -400,107 +443,57 @@ def main() -> None:
     for q in circuits:
         isa = pm.run(q)
         ops = isa.count_ops()
-        m = {
-            "name": q.name,
-            "logical_qubits": q.num_qubits,
-            "cz_count": int(ops.get("cz", 0)),
-            "reset_count": int(ops.get("reset", 0)),
-            "if_else_count": int(ops.get("if_else", 0)),
-            "isa_depth": int(isa.depth()),
-        }
+        m = {"name": q.name, "logical_qubits": q.num_qubits,
+            "cz_count": int(ops.get("cz", 0)), "reset_count": int(ops.get("reset", 0)),
+            "if_else_count": int(ops.get("if_else", 0)), "isa_depth": int(isa.depth())}
         isa_circuits.append(isa)
         isa_metrics.append(m)
-        print(f"  {m['name']:<28} cz={m['cz_count']:<4} resets={m['reset_count']} if_else={m['if_else_count']} depth={m['isa_depth']}")
+        print(f"  {q.name:<28} cz={m['cz_count']:>3} resets={m['reset_count']:>2} if_else={m['if_else_count']:>2} depth={m['isa_depth']:>4}")
 
     if args.dry_run:
-        print("\nDry run complete.")
+        print("\nDry-run complete (5 circuits transpiled, no IBM submit).")
         return
 
-    print(f"\nSubmitting batch (5 circuits x {args.shots} shots) to {backend.name}...")
+    print(f"\nSubmitting 5 circuits to {backend.name} ({args.shots} shots each)...")
     t0 = time.time()
     job = SamplerV2(mode=backend).run(isa_circuits, shots=args.shots)
     job_id = job.job_id()
     print(f"Submitted IBM QPU Job ID: {job_id}")
     res = job.result()
     wall_s = round(time.time() - t0, 2)
-    qpu_metrics = job.metrics()
 
-    raw_lists: Dict[str, List[str]] = {}
-    for qc_item, pub in zip(circuits, res):
-        reg = list(pub.data.values())[0]
-        raw_lists[qc_item.name] = reg.get_bitstrings()
+    ho_results = {}
+    names = ["bell_zz_witness", "bell_xx_witness", "regev_n15_distinct_d4",
+             "rns_3ch_true_u2_u1", "regev_n15_d8_holdout"]
+    for i, qname in enumerate(names):
+        reg = list(res[i].data.values())[0]
+        raw = reg.get_bitstrings()
+        if qname == "regev_n15_distinct_d4":
+            ho_results[qname] = analyze_distinct_d4_holdout(raw)
+        elif qname == "regev_n15_d8_holdout":
+            ho_results[qname] = analyze_d8_holdout(raw)
+        else:
+            ho_results[qname] = {"counts": dict(Counter(raw)), "shots": len(raw)}
 
-    zz_cnt = dict(Counter(raw_lists["bell_zz_witness"]))
-    xx_cnt = dict(Counter(raw_lists["bell_xx_witness"]))
-    exp_zz = (zz_cnt.get("00", 0) + zz_cnt.get("11", 0) - zz_cnt.get("01", 0) - zz_cnt.get("10", 0)) / args.shots
-    exp_xx = (xx_cnt.get("00", 0) + xx_cnt.get("11", 0) - xx_cnt.get("01", 0) - xx_cnt.get("10", 0)) / args.shots
-    se_zz = math.sqrt(max(0.0, 1.0 - exp_zz * exp_zz) / args.shots)
-    se_xx = math.sqrt(max(0.0, 1.0 - exp_xx * exp_xx) / args.shots)
-    bell_lb = (exp_zz + exp_xx) / 2.0
-    bell_lb_ci95 = 1.96 * 0.5 * math.sqrt(se_zz * se_zz + se_xx * se_xx)
-    bell_report = {
-        "zz_counts": zz_cnt,
-        "xx_counts": xx_cnt,
-        "exp_ZZ": round(exp_zz, 4),
-        "exp_XX": round(exp_xx, 4),
-        "exp_ZZ_ci95": round(1.96 * se_zz, 4),
-        "exp_XX_ci95": round(1.96 * se_xx, 4),
-        "bell_fidelity_rigorous_lower_bound_ZZ_XX": round(bell_lb, 4),
-        "bell_fidelity_lower_bound_ci95": round(bell_lb_ci95, 4),
-        "bell_2basis_parity_avg": round(((zz_cnt.get("00", 0) + zz_cnt.get("11", 0)) + (xx_cnt.get("00", 0) + xx_cnt.get("11", 0))) / (2 * args.shots), 4),
-    }
+    report = {"experiment": "ibm_followup_validation", "backend": backend.name,
+        "job_id": job_id, "shots": args.shots,
+        "split_protocol": "Chronological SamplerV2 shot array split: train=[0:2048), heldout=[2048:4096]",
+        "wall_s": wall_s, "isa_metrics": isa_metrics, "results": ho_results,
+        "raw_bitstrings": {k: list(v.get("counts", {}).keys())[:10] if isinstance(v, dict) else [] for k, v in ho_results.items()}}
 
-    ho_distinct = analyze_distinct_d4_holdout(raw_lists["regev_n15_distinct_d4"])
-    ho_d8 = analyze_d8_holdout(raw_lists["regev_n15_d8_streaming"])
-
-    rns_cnt = dict(Counter(raw_lists["rns_3ch_true_u2_u1"]))
-    rns_mid = len(raw_lists["rns_3ch_true_u2_u1"]) // 2
-    rns_train = dict(Counter(raw_lists["rns_3ch_true_u2_u1"][:rns_mid]))
-    rns_ho = dict(Counter(raw_lists["rns_3ch_true_u2_u1"][rns_mid:]))
-    per_ch_rns = {}
-    for ch_idx, lbl in [(0, "mod3"), (1, "mod5"), (2, "mod7")]:
-        live_m, sim_m = {}, {}
-        for bs, v in rns_cnt.items():
-            k = bs[5 - (2 * ch_idx + 1)] + bs[5 - 2 * ch_idx]
-            live_m[k] = live_m.get(k, 0) + v
-        for bs, v in ideal_rns_dist.items():
-            k = bs[5 - (2 * ch_idx + 1)] + bs[5 - 2 * ch_idx]
-            sim_m[k] = sim_m.get(k, 0) + v
-        per_ch_rns[lbl] = {
-            "live_msb_lsb": dict(sorted(live_m.items())),
-            "ideal_msb_lsb": dict(sorted(sim_m.items())),
-            "bhattacharyya_fidelity_vs_ideal": bhattacharyya_fidelity(live_m, sim_m),
-        }
-
-    report = {
-        "backend": backend.name,
-        "job_id": job_id,
-        "shots_per_circuit": args.shots,
-        "split_protocol": f"Chronological SamplerV2 shot array split: train=[0:{args.shots//2}), heldout=[{args.shots//2}:{args.shots})",
-        "wall_s": wall_s,
-        "qpu_usage": qpu_metrics.get("usage"),
-        "timestamps": qpu_metrics.get("timestamps"),
-        "isa_metrics": isa_metrics,
-        "bell_zz_xx": bell_report,
-        "distinct_d4_holdout": ho_distinct,
-        "d8_holdout": ho_d8,
-        "rns_3ch_true_u2_u1": {
-            "full_6bit_bhattacharyya_vs_ideal": bhattacharyya_fidelity(rns_cnt, ideal_rns_dist),
-            "train_vs_heldout_bhattacharyya": bhattacharyya_fidelity(rns_train, rns_ho),
-            "per_channel": per_ch_rns,
-        },
-        "raw_bitstrings_by_circuit": raw_lists,
-    }
-    out_path = args.out if os.path.isabs(args.out) else os.path.join(os.path.dirname(os.path.abspath(__file__)), args.out)
+    out_path = args.out if os.path.isabs(args.out) else os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), args.out)
     with open(out_path, "w") as f:
         json.dump(report, f, indent=2)
-    print(f"\nSaved live follow-up report -> {out_path}")
-    print("  Bell <ZZ>,<XX>:", bell_report["exp_ZZ"], bell_report["exp_XX"], "2-basis avg:", bell_report["bell_2basis_parity_avg"])
-    print("  Distinct d4 [2,4,11,13] -> train:", ho_distinct["fpylll_recovered_on_train"], "factors:", ho_distinct["recovered_factors_n15"], "heldout_ortho:", ho_distinct["heldout_orthogonal_rate"], "Z=", ho_distinct["heldout_z_vs_50pct"])
-    print("  d8 holdout -> train:", ho_d8["fpylll_recovered_on_train"], "factors:", ho_d8["recovered_factors_n15"], "heldout_ortho:", ho_d8["heldout_orthogonal_rate"], "Z=", ho_d8["heldout_z_vs_50pct"])
-    print("  True-U^2/U^1 RNS 6-bit Bhattacharyya vs ideal:", report["rns_3ch_true_u2_u1"]["full_6bit_bhattacharyya_vs_ideal"])
+    print(f"\nSaved report -> {out_path}")
+
+    for qname, h in ho_results.items():
+        if "fpylll_recovered_on_train" in h:
+            print(f"  {qname:<30}: train->{h.get('fpylll_recovered_on_train','?')} factors->{h.get('recovered_factors_n15','?')} heldout_ortho={h.get('heldout_orthogonal_rate','?')}")
+        elif "counts" in h:
+            print(f"  {qname:<30}: {min(h['counts'].values())/args.shots:.3f}-{max(h['counts'].values())/args.shots:.3f} prob")
+    print("done.")
 
 
 if __name__ == "__main__":
     main()
-

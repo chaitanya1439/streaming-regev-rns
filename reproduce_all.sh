@@ -6,11 +6,12 @@ set -euo pipefail
 #
 #  Runs ALL verifications offline using archived raw QPU bitstrings,
 #  exact dynamic Statevector simulations, fpylll MPFR lattice reduction,
-#  and Rust unit tests/release binary. ZERO IBM credentials required.
+#  independent Python arbitrary-precision RNS CRT cross-checks, and
+#  Rust unit tests/release binary. ZERO IBM credentials required.
 #
 #  Usage:
-#    ./reproduce_all.sh           # fast suite (~50s; runs fpylll checks via cargo test)
-#    ./reproduce_all.sh --full    # also re-generates part6_d46_fpylll_report.json (~3.5m)
+#    ./reproduce_all.sh           # standard suite (~2m; runs all Python + 20 Rust tests)
+#    ./reproduce_all.sh --full    # also re-generates standalone d46_fpylll_solver.py report
 # =====================================================================
 
 cd "$(dirname "$0")"
@@ -44,21 +45,27 @@ python3 ibm_followup_validation.py --sim-only || { echo "FAILED: ibm_followup_va
 
 echo ""
 echo "========================================================================"
-echo "  Step 4: verify_reproducibility.py (Zero-trust raw QPU replay + fpylll)"
+echo "  Step 4: verify_reproducibility.py (Zero-trust raw QPU replay Parts 4,7,8,9)"
 echo "========================================================================"
 python3 verify_reproducibility.py || { echo "FAILED: verify_reproducibility.py"; rval=1; }
+
+echo ""
+echo "========================================================================"
+echo "  Step 5: rns_independent_crosscheck.py (256-prime RNS CRT vs Python big ints)"
+echo "========================================================================"
+python3 rns_independent_crosscheck.py || { echo "FAILED: rns_independent_crosscheck.py"; rval=1; }
 
 if [ "${1:-}" = "--full" ]; then
     echo ""
     echo "========================================================================"
-    echo "  Step 5: d46_fpylll_solver.py (Full 6/6 zero-noise + 3/3 noisy MPFR)"
+    echo "  Step 6: d46_fpylll_solver.py (Full 6/6 zero-noise + 3/3 noisy MPFR)"
     echo "========================================================================"
     python3 d46_fpylll_solver.py || { echo "FAILED: d46_fpylll_solver.py"; rval=1; }
 fi
 
 echo ""
 echo "========================================================================"
-echo "  Step 6: cd rust_regev && cargo test && cargo build --release"
+echo "  Step 7: cd rust_regev && cargo test && cargo build --release"
 echo "========================================================================"
 cd rust_regev
 cargo test --quiet || { echo "FAILED: cargo test"; rval=1; }

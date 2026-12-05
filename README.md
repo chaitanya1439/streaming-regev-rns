@@ -97,6 +97,11 @@ Directly addresses held-out evaluation, distinct non-repeating generators, `ZZ+X
 
 *(Backend error diagnostics on `ibm_marrakesh`: median `cz` error `0.00256`, median readout error `0.01587`, median `T1 = 168.43 μs`, median `T2 = 84.79 μs` — explaining both multi-channel `mod 7` contrast washout at `depth 340` and `d=46` unencoded decay over `45` sequential mid-circuit resets.)*
 
+#### Independent Second-Job Cross-Validation (`ibm_marrakesh`, Job ID `dca4afso36ts73d3i7ug`, `4,096` shots, `3s` QPU time, [`part9_ibm_independent_d4_report.json`](part9_ibm_independent_d4_report.json))
+
+* **Cross-Job Confirmation of Pre-Registered Distinct Relation `r = [0, -1, 0, -2]`:** Across `4,096` brand-new shots from a completely separate IBM job (`175 cz`, depth `528`), `r = [0, -1, 0, -2]` (discovered earlier in Job `dca2cno6hquc73a6r8b0`) achieved **`2,653 / 4,096 = 64.77%` orthogonality (`Z = +18.91`)** (`65.38%` in `[0:2048)` and `64.16%` in `[2048:4096)`).
+* **Honest Blind Rediscovery Variance:** Single-window `fpylll` discovery on Job 2's `[0:2048)` split yielded separate unit/axis candidates (`[]` non-trivial), showing cross-job stability of the already-discovered relation alongside NISQ run-to-run sensitivity during fresh unseeded discovery.
+
 ### Part 5 — Pure Rust (`std`-only) Acceleration & 3-Gap Research Audit ([`rust_regev/`](rust_regev/Cargo.toml))
 
 Implemented zero-dependency pure Rust (`edition = 2021`) verification suite built via **Callidus CLI (`--model gpt-6-astra`)**:
@@ -130,11 +135,13 @@ python3 step1_validate_fix.py
 python3 regev_streaming_engine.py --shots 12 --noise
 python3 regev_lattice_solver.py
 python3 d46_fpylll_solver.py
+python3 rns_independent_crosscheck.py   # 122/122 Python arbitrary-precision int vs Rust CRT checks
 python3 rsa2048_ftqc_benchmark.py
 # Optional live IBM QPU runs (require IBM_QUANTUM_API_KEY & IBM_QUANTUM_CRN env vars):
 python3 ibm_hardware_validation.py
 python3 ibm_scaled_validation.py --shots 512 --backend ibm_marrakesh
 python3 ibm_followup_validation.py --shots 4096 --backend ibm_marrakesh
+python3 ibm_followup_validation.py --independent-d4-only --shots 4096 --backend ibm_marrakesh
 
 # Rust verification suite (20 tests, enforcing strict fpylll d=46 recovery) & gap-closure benchmark:
 cd rust_regev && cargo test && cargo build --release && ./target/release/streaming_regev_rs
@@ -143,7 +150,8 @@ cd rust_regev && cargo test && cargo build --release && ./target/release/streami
 ### Explicit Limitations & Scope
 * **RSA-2048 FTQC (`905,240` physical qubits):** Exploratory, parameterized zero-routing lower bound (`+20%` routing = `1,086,288 > 1M`); physical 2D routing, syndrome decoder bandwidth, and factory buffer stalls are not yet unified into a full placed-and-routed surface-code compilation. Reconciling `SensitivityRow` in `ftqc_audit.rs` directly with the validated compiled Cuccaro-Barenco arithmetic (`6,205` CCX/ch vs `2,312` analytical = `2.684×`) raises the 1-factory nominal baseline from `65.75h` (`128`-RNS analytical) to **`176.5h` (`128`-RNS compiled)** and **`352.9h` (`256`-RNS compiled, $M > N^2$)**.
 * **High-Dimensional Lattice ($d=46$):** Solved & asserted (`6/6` zero-noise, `3/3` noisy `5%..20%`) via `fpylll` (GMP `mpz` + explicit `method="proved", float_type="mpfr", precision=150` GSO + `LLL`/`BKZ-2.0`) on synthetic planted instances (`d46_frozen_instances.json`). On live `ibm_marrakesh` QPU hardware (`part7_d46_audit_evidence.json`), `d=8` recovers `[0,0,1,0,0,1,0,0]` → `[3, 5]` (`74.80%` orthogonal shots), while unencoded `d=16` (`8.79%`) and `d=46` (`0/512` across both `15` 3-tuples = `45` coords and full `46`-coord periodic check; seeded `13`-trial RANSAC `fpylll` returns `False`) did not retain enough simultaneous joint signal for recovery.
-* **Part 8 Held-Out, Distinct-Generator & RNS Scope (`part8_ibm_followup_report.json`):** Part 8 validates out-of-sample chronological halves (`[0:2048)` train vs `[2048:4096)` held-out within job `dca2cno6hquc73a6r8b0`, not yet an independent second QPU job) for distinct-generator `d=4` (`[2,4,11,13]`, `68.85%`, `Z=+17.06`), `d=8` (`82.47%`, `Z=+29.39`), 2-basis Bell witness `F ≥ 0.9690 ± 0.0053` (`95%` CI, not full 3-basis tomography), and 3-channel RNS (`mod 3` `92.1%`, while `mod 7` washed out to uniform `[1013, 1051, 1013, 1019]` vs ideal `[198, 126, 61, 127]` — classical Bhattacharyya overlap `0.9806` must not be interpreted as quantum fidelity). RSA-scale hardware arithmetic & factorization are not demonstrated.
+* **Part 8 & Part 9 Held-Out, Distinct-Generator & RNS Scope ([`part8_ibm_followup_report.json`](part8_ibm_followup_report.json), [`part9_ibm_independent_d4_report.json`](part9_ibm_independent_d4_report.json)):** Part 8 validates chronological halves (`[0:2048)` train vs `[2048:4096)` held-out within job `dca2cno6hquc73a6r8b0`) for distinct-generator `d=4` (`[2,4,11,13]`, `68.85%`, `Z=+17.06`), `d=8` (`82.47%`, `Z=+29.39`), 2-basis Bell witness `F ≥ 0.9690 ± 0.0053` (`95%` CI, not full 3-basis tomography), and 3-channel RNS (`mod 3` `92.1%`, while `mod 7` washed out to uniform `[1013, 1051, 1013, 1019]` vs ideal `[198, 126, 61, 127]` — classical Bhattacharyya overlap `0.9806` must not be interpreted as quantum fidelity). Part 9 validates Job 1's `[0,-1,0,-2]` across a **separate independent QPU job (`dca4afso36ts73d3i7ug`, `4,096` shots: `64.77%`, `Z=+18.91`)**, though fresh single-window `fpylll` discovery on Job 2 alone returned `[]`. RSA-scale hardware arithmetic & factorization are not demonstrated.
+* **Archived Reproduction Log:** Full `./reproduce_all.sh` terminal run preserved in [`reproduce_all_output.log`](reproduce_all_output.log).
 
-Full detailed findings and JSON reports: [`BOSS_CHALLENGE_REPORT.md`](BOSS_CHALLENGE_REPORT.md), [`part1_circuit_report.json`](part1_circuit_report.json), [`part2_noise_recovery_report.json`](part2_noise_recovery_report.json), [`part3_rsa2048_showdown.json`](part3_rsa2048_showdown.json), [`part4_ibm_hardware_report.json`](part4_ibm_hardware_report.json), [`part5_rust_gap_closure_report.json`](part5_rust_gap_closure_report.json), [`part6_d46_fpylll_report.json`](part6_d46_fpylll_report.json), [`part7_ibm_scaled_qpu_report.json`](part7_ibm_scaled_qpu_report.json), [`part7_d46_audit_evidence.json`](part7_d46_audit_evidence.json), and [`part8_ibm_followup_report.json`](part8_ibm_followup_report.json).
+Full detailed findings and JSON reports: [`BOSS_CHALLENGE_REPORT.md`](BOSS_CHALLENGE_REPORT.md), [`part1_circuit_report.json`](part1_circuit_report.json), [`part2_noise_recovery_report.json`](part2_noise_recovery_report.json), [`part3_rsa2048_showdown.json`](part3_rsa2048_showdown.json), [`part4_ibm_hardware_report.json`](part4_ibm_hardware_report.json), [`part5_rust_gap_closure_report.json`](part5_rust_gap_closure_report.json), [`part6_d46_fpylll_report.json`](part6_d46_fpylll_report.json), [`part7_ibm_scaled_qpu_report.json`](part7_ibm_scaled_qpu_report.json), [`part7_d46_audit_evidence.json`](part7_d46_audit_evidence.json), [`part8_ibm_followup_report.json`](part8_ibm_followup_report.json), and [`part9_ibm_independent_d4_report.json`](part9_ibm_independent_d4_report.json).
 

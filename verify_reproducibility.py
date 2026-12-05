@@ -30,6 +30,8 @@ from ibm_followup_validation import (
     analyze_d8_holdout,
     analyze_distinct_d4_holdout,
     bhattacharyya_fidelity,
+    binomial_z_score,
+    bitstring_to_distinct_d4_phase,
     build_rns_3ch_true_u2_u1,
     simulate_dynamic_iftest,
 )
@@ -187,6 +189,28 @@ def check_part8_from_raw(report: Dict[str, Any]) -> Dict[str, Any]:
     return r
 
 
+def check_part9_from_raw(report: Dict[str, Any]) -> Dict[str, Any]:
+    """Part 9 (dca4afso36ts73d3i7ug): Independent 2nd IBM job cross-job validation of [0,-1,0,-2]."""
+    r: Dict[str, Any] = {"part": "Part 9 (dca4afso36ts73d3i7ug)", "checks": {}}
+    shots = report["raw_bitstrings"]
+    prior_r = [0, -1, 0, -2]
+    ortho = 0
+    for bs in shots:
+        phi = bitstring_to_distinct_d4_phase(bs)
+        dot = sum(rj * pj for rj, pj in zip(prior_r, phi))
+        if abs(dot - round(dot)) < 1e-6:
+            ortho += 1
+    rate = ortho / len(shots)
+    z = binomial_z_score(ortho, len(shots), 0.5)
+    r["checks"]["cross_job_prior_r_ortho"] = {
+        "computed": f"{ortho}/{len(shots)}={rate:.4f} Z={z}",
+        "expected": ">=0.647, Z>=18.5",
+        "pass": len(shots) == 4096 and rate >= 0.647 and z >= 18.5,
+    }
+    r["overall_pass"] = r["checks"]["cross_job_prior_r_ortho"]["pass"]
+    return r
+
+
 def main() -> int:
     print("=" * 84)
     print("  INDEPENDENT RESEARCHER REPRODUCIBILITY VERIFICATION")
@@ -196,11 +220,13 @@ def main() -> int:
     part4 = load_json("part4_ibm_hardware_report.json")
     part7_audit = load_json("part7_d46_audit_evidence.json")
     part8 = load_json("part8_ibm_followup_report.json")
+    part9 = load_json("part9_ibm_independent_d4_report.json")
 
     results = [
         check_part4(part4),
         check_part7_from_raw(part7_audit),
         check_part8_from_raw(part8),
+        check_part9_from_raw(part9),
     ]
 
     print(f"\n{'Part':<28} {'Check':<24} {'Computed':<40} {'Expected':<24} {'Status'}")

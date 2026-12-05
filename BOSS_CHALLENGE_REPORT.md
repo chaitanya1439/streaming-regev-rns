@@ -136,7 +136,8 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 | `ibm_hardware_validation.py` | Part 4: Live IBM Quantum `ibm_marrakesh` validation |
 | `part4_ibm_hardware_report.json` | Part 4 output: `ibm_marrakesh` QPU counts & lattice recovery |
 | `ibm_scaled_validation.py`, `part7_ibm_scaled_qpu_report.json`, `part7_d46_audit_evidence.json` | Scaled `ibm_marrakesh` sweep ($N=21$, 4-ch RNS `3,5,7,11`, $d=4..46$ + full 512-shot raw evidence) |
-| `ibm_followup_validation.py`, `part8_ibm_followup_report.json` | `4,096`-shot chronological held-out validation, distinct `[2,4,11,13]` generators, `ZZ+XX` Bell witness, true $U^2 \neq I$ RNS |
+| `ibm_followup_validation.py`, `part8_ibm_followup_report.json`, `part9_ibm_independent_d4_report.json` | `4,096`-shot chronological held-out & independent 2nd IBM job (`dca4afso36ts73d3i7ug`) distinct-generator `[2,4,11,13]` validation, `ZZ+XX` Bell witness, true $U^2 \neq I$ RNS |
+| `rns_independent_crosscheck.py`, `verify_reproducibility.py`, `reproduce_all.sh`, `reproduce_all_output.log` | External Python arbitrary-precision C `int` `122/122` CRT cross-check, offline zero-trust QPU replay, & preserved full reproduction terminal log |
 | `rust_regev/` & `part5_rust_gap_closure_report.json` | Part 5 Rust verification suite (`20/20` tests, `0` warnings) & full report |
 | `d46_fpylll_solver.py`, `d46_frozen_instances.json`, `part6_d46_fpylll_report.json` | Genuine `fpylll` (GMP/MPFR/BKZ-20) `d=46` acceptance & noisy `k=16` solver |
 | `BOSS_CHALLENGE_REPORT.md` | This file |
@@ -171,6 +172,8 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 * **`regev_n15_d8_streaming` Held-Out Split (`102 cz`, depth `288`):** Train split `[0:2048)` → `fpylll` recovers `r = [-1, -1, 1, 0, 0, 0, 0, 0]` (`4⁻¹ · 14⁻¹ · 11 ≡ 1 mod 15`, cross-generator!) → `[3, 5]`; strictly held-out `[2048:4096)` yields **`1,689/2,048 = 82.47%` orthogonality (`Z = +29.39`)** and `51.22%` joint 2-triple parity (`vs 25%` random).
 * **`rns_3ch_true_u2_u1` (`mod 3, 5, 7`, ZERO `H;H` shortcuts, `180 cz`, depth `340`):** Full 6-bit classical Bhattacharyya overlap vs ideal = `0.9317` (`train/heldout` `0.9902`): `mod 3` retains `92.1%` $U^2=I$ even after real 2-CSWAP execution (`0.9591` classical overlap), `mod 5` matches uniform 4-phase (`0.9992`), while `mod 7` washed to near-uniform (`[1013, 1051, 1013, 1019]`) losing ideal order-3 interference contrast (`[198, 126, 61, 127]`) — classical distribution overlap must not be conflated with quantum-state fidelity.
 * **Compiled Arithmetic FTQC Sensitivity Reconciliation (`ftqc_audit.rs` & `main.rs`):** Reconciled `SensitivityRow` and output tables to compute both analytical (`2,312` CCX/ch: `65.75h` nominal) and validated compiled Cuccaro-Barenco (`6,205` CCX/ch = `2.684×`: **`176.5h` @ 128-RNS**, **`352.9h` @ single-base `256`-RNS**) side by side with strict unit-test assertions.
+* **Independent 2nd IBM Job Cross-Validation (`ibm_marrakesh`, Job ID `dca4afso36ts73d3i7ug`, `4,096` shots, `3s` QPU time):** Pre-registered `r = [0, -1, 0, -2]` from Job `dca2cno6hquc73a6r8b0` achieved **`2,653 / 4,096 = 64.77%` orthogonality (`Z = +18.91`)** on completely separate IBM job shots (`65.38%` first half, `64.16%` second half), while blind single-window `fpylll` discovery on Job 2's first half returned `[]` (honest NISQ variance finding).
+* **Independent Python Arbitrary-Precision RNS Cross-Check (`rns_independent_crosscheck.py`):** Verified **`122 / 122` (`0` errors)** across `100` random `2047`-bit + `22` adversarial/corner `(N-1, N-1)` & `(M-1)` 256-prime guarded CRT modular multiplications against Python's independent C arbitrary-precision `int`, alongside `cargo test test_rns` (`6/6` pass).
 
 ---
 

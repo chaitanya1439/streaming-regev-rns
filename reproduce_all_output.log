@@ -1,0 +1,215 @@
+[reproduce] Activating .venv...
+qiskit=2.6.3 fpylll=OK numpy=2.5.5
+
+========================================================================
+  Step 1: step1_validate_fix.py
+========================================================================
+============================================================
+STEP 1: Validate SparseStatevector and ctrl_mod_mul fixes
+============================================================
+
+--- Part 1: SparseStatevector vs Qiskit Statevector ---
+  Test  0: n=3 d= 1 max_diff=0.00e+00 PASS
+  Test  1: n=4 d= 3 max_diff=0.00e+00 PASS
+  Test  2: n=4 d= 4 max_diff=0.00e+00 PASS
+  Test  3: n=5 d= 5 max_diff=0.00e+00 PASS
+  Test  4: n=5 d= 1 max_diff=0.00e+00 PASS
+  Test  5: n=6 d= 2 max_diff=0.00e+00 PASS
+  Test  6: n=4 d=12 max_diff=3.14e-16 PASS
+  Test  7: n=5 d= 7 max_diff=1.11e-16 PASS
+  Test  8: n=6 d= 6 max_diff=0.00e+00 PASS
+  Test  9: n=6 d= 9 max_diff=0.00e+00 PASS
+  Test 10: n=3 d=11 max_diff=0.00e+00 PASS
+  Test 11: n=5 d= 9 max_diff=1.11e-16 PASS
+  Test 12: n=3 d= 6 max_diff=0.00e+00 PASS
+  Test 13: n=3 d= 2 max_diff=0.00e+00 PASS
+  Test 14: n=6 d=12 max_diff=2.24e-17 PASS
+  Test 15: n=6 d= 8 max_diff=0.00e+00 PASS
+  Test 16: n=3 d=12 max_diff=1.14e-16 PASS
+  Test 17: n=5 d= 5 max_diff=0.00e+00 PASS
+  Test 18: n=3 d= 8 max_diff=0.00e+00 PASS
+  Test 19: n=4 d= 5 max_diff=0.00e+00 PASS
+
+  Result: ALL PASS
+
+--- Part 2: ctrl_mod_mul using SparseStatevector ---
+  N= 15 a=11 y_in= 3 y_out= 3 exp= 3 PASS
+  N= 21 a= 5 y_in= 2 y_out=10 exp=10 PASS
+  N= 21 a= 2 y_in= 5 y_out=10 exp=10 PASS
+  N= 35 a= 3 y_in=11 y_out=33 exp=33 PASS
+  N= 35 a=12 y_in= 3 y_out= 1 exp= 1 PASS
+  N= 77 a=10 y_in= 2 y_out=20 exp=20 PASS
+  N= 77 a= 5 y_in= 5 y_out=25 exp=25 PASS
+  N=143 a= 5 y_in= 2 y_out=10 exp=10 PASS
+  N=143 a= 7 y_in= 3 y_out=21 exp=21 PASS
+  N=143 a= 2 y_in=12 y_out=24 exp=24 PASS
+  Time: 0.477s
+
+  Result: ALL PASS
+
+============================================================
+OVERALL: ALL PASS
+============================================================
+
+========================================================================
+  Step 2: ibm_scaled_validation.py --sim-only (Part 7 ideal 7 circuits)
+========================================================================
+==========================================================================
+ Step 1: Noiseless Dynamic Statevector Verification Before QPU Submission
+==========================================================================
+  [SIM OK] bell_calibration_anchor        unique=2   top=[('11', 32), ('00', 32)]
+  [SIM OK] n21_streaming_iqpe_d2          unique=2   top=[('0010', 34), ('0000', 30)]
+  [SIM OK] rns_parallel_4ch_mod_3_5_7_11  unique=16  top=[('00000000', 7), ('00001010', 6), ('10100010', 6)]
+  [SIM OK] regev_n15_d4_streaming         unique=4   top=[('0000', 20), ('1011', 17), ('0110', 16)]
+  [SIM OK] regev_n15_d8_streaming         unique=4   top=[('00000000', 19), ('11011011', 18), ('10110110', 16)]
+  [SIM OK] regev_n15_d16_streaming        unique=4   top=[('000000000000...', 18), ('011011011011...', 17), ('110110110110...', 15)]
+  [SIM OK] regev_n15_d46_streaming        unique=4   top=[('000000000000...', 20), ('011011011011...', 16), ('101101101101...', 15)]
+
+Full 7-circuit noiseless Statevector + fpylll check passed (skipping IBM API call).
+
+========================================================================
+  Step 3: ibm_followup_validation.py --sim-only (Part 8 ideal 5 circuits)
+========================================================================
+==========================================================================
+ Step 1: Ideal Dynamic Statevector Verification (with if_test Sdg feedback)
+==========================================================================
+  [SIM OK] bell_zz_witness              unique=2
+  [SIM OK] bell_xx_witness              unique=2
+  [SIM OK] regev_n15_distinct_d4        unique=8
+  [SIM OK] rns_3ch_true_u2_u1           unique=32
+  [SIM OK] regev_n15_d8_streaming       unique=4
+
+All 5 follow-up circuits passed noiseless Statevector verification.
+
+========================================================================
+  Step 4: verify_reproducibility.py (Zero-trust raw QPU replay Parts 4,7,8,9)
+========================================================================
+====================================================================================
+  INDEPENDENT RESEARCHER REPRODUCIBILITY VERIFICATION
+  Zero-Trust Replay & Fresh fpylll Reduction from Archived Raw QPU Bitstrings
+====================================================================================
+
+Part                         Check                    Computed                                 Expected                 Status
+----------------------------------------------------------------------------------------------------------------------------
+Part 4 (dc9dg2co36ts73d2es90) top_two_fraction         986/1024=0.9629                          >= 0.96                  PASS
+  -> Part 4 (dc9dg2co36ts73d2es90) overall: PASS
+
+Part 7 (dc9vgoko36ts73d3bd2g) n21_valid                502/512                                  502/512                  PASS
+Part 7 (dc9vgoko36ts73d3bd2g) n21_peak_0010_gcd        peak=262, gcd=7                          peak=262, gcd=7          PASS
+Part 7 (dc9vgoko36ts73d3bd2g) d4_parity                371/512=0.7246                           371/512                  PASS
+Part 7 (dc9vgoko36ts73d3bd2g) d8_fpylll_rerun          r=[0, 0, -1, 0, 0, 1, 0, 0] factors=[3, 5] prod=1 [3,5] & prod%15==1       PASS
+Part 7 (dc9vgoko36ts73d3bd2g) d16_parity               45/512                                   45/512                   PASS
+Part 7 (dc9vgoko36ts73d3bd2g) d46_parity_fpylll        45q=0/512,46q=0/512,ransac=13,ok=False   0/512, 0/512, >=13 trials, False PASS
+Part 7 (dc9vgoko36ts73d3bd2g) d46_15_triple_rates      min=0.5391 max=0.7266                    all in [0.539, 0.727]    PASS
+  -> Part 7 (dc9vgoko36ts73d3bd2g) overall: PASS
+
+Part 8 (dca2cno6hquc73a6r8b0) bell_ZZ_XX_F             ZZ=0.9756 XX=0.9624 F>=0.9690±0.0053     F=0.9690±0.0053          PASS
+Part 8 (dca2cno6hquc73a6r8b0) distinct_d4_holdout      r=[0, -1, 0, -2] ho=0.6885 Z=17.06       [3,5], ho>=0.688, Z>=17.0 PASS
+Part 8 (dca2cno6hquc73a6r8b0) d8_holdout               r=[-1, -1, 1, 0, 0, 0, 0, 0] ho=0.8247 Z=29.39 [3,5], ho>=0.824, Z>=29.3 PASS
+Part 8 (dca2cno6hquc73a6r8b0) rns_train_vs_heldout     0.9902                                   >= 0.99                  PASS
+Part 8 (dca2cno6hquc73a6r8b0) rns_mod3_vs_ideal        0.9595                                   >= 0.92                  PASS
+  -> Part 8 (dca2cno6hquc73a6r8b0) overall: PASS
+
+Part 9 (dca4afso36ts73d3i7ug) cross_job_prior_r_ortho  2653/4096=0.6477 Z=18.91                 >=0.647, Z>=18.5         PASS
+  -> Part 9 (dca4afso36ts73d3i7ug) overall: PASS
+
+====================================================================================
+  ALL ZERO-TRUST CHECKS PASSED — Independent reproducibility confirmed.
+====================================================================================
+
+========================================================================
+  Step 5: rns_independent_crosscheck.py (256-prime RNS CRT vs Python big ints)
+========================================================================
+==========================================================================
+  RNS INDEPENDENT CROSS-CHECK: 256-Prime Guarded CRT vs Python big ints
+==========================================================================
+
+  RNS Context: 256 primes
+  Guard prime: 128119
+  M product bits: 4348 (>4096? YES)
+  First 5 primes: [131071, 131063, 131059, 131041, 131023]
+  Last 5 primes: [128189, 128173, 128159, 128153, 128147]
+
+  Modulus N: 2048-bit odd (2048 bits)
+
+==========================================================================
+  PHASE 1: 100 Random 2047-bit Modular Multiplications
+==========================================================================
+  Random 2047-bit: 100/100 passed, 0 failed
+
+==========================================================================
+  PHASE 2: 25 Adversarial/Edge Vectors
+==========================================================================
+  OK   [(0, N-1)]
+  OK   [(1, N-1)]
+  OK   [(N-1, N-1)]
+  OK   [((1<<2047)-1, (1<<2047)-1)]
+  OK   [(N-1, 1)]
+  OK   [(0, 0)]
+  OK   [(1, 1)]
+  OK   [(N-2, N-1)]
+  OK   [(N-1, N-2)]
+  OK   [((1<<2048)-1, 2)]
+  OK   [(3, 5)]
+  OK   [(7, 11)]
+  OK   [(N//2, N//2+1)]
+  OK   [(2^1024, 2^1024)]
+  OK   [(N-2, 2)]
+  OK   [((1<<2047)-2, 3)]
+  OK   [(prime_0, prime_1)]
+  OK   [(prime_255, prime_254)]
+  OK   [(guard_prime, guard_prime)]
+  OK   [((1<<64)-1, (1<<64)-1)]
+  OK   [(1, M_total-1)]
+  OK   [(N-3, N-4)]
+  Adversarial: 22/22 passed, 0 failed
+
+==========================================================================
+  PHASE 3: fpylll/gmp (via Python int) baseline verified
+==========================================================================
+  Python int baseline: 122/122 passed
+
+==========================================================================
+  PHASE 4: Rust cargo test test_rns comparison
+==========================================================================
+    running 6 tests
+    test ftqc_audit::tests::test_rns_256_toffolis_present ... ok
+    test rns_audit::tests::test_rns_128x17_bit_underflows_for_2047x2047_bit_mul_explicit ... ok
+    test rns_audit::tests::test_rns_128x17_bit_underflows_for_2047x2047_bit_mul ... ok
+    test rns_audit::tests::test_rns_algebraic_bounds_and_corners ... ok
+    test rns_audit::tests::test_rns_256x17_bit_guarded_crt_zero_errors ... ok
+    test rns_audit::tests::test_rns_256_exact_2048bit_mod_mul_adversarial ... ok
+    test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.16s
+    running 0 tests
+    test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  Rust cargo test test_rns: PASS (exit 0)
+
+==========================================================================
+  CROSS-CHECK SUMMARY
+==========================================================================
+  Total tests:     122
+  Total failures:  0
+  *** ALL 122 CROSS-CHECKS PASSED ***
+
+========================================================================
+  Step 7: cd rust_regev && cargo test && cargo build --release
+========================================================================
+
+running 20 tests
+....................
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.18s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+========================================================================
+  ALL REPRODUCTION CHECKS PASSED
+========================================================================
