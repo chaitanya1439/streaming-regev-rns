@@ -115,8 +115,17 @@ Implemented zero-dependency pure Rust (`edition = 2021`) verification suite buil
 
 ## Reproducing Locally
 
+**One-Command Offline Verification (Zero IBM API keys required — see [`REPRODUCE.md`](REPRODUCE.md)):**
+
 ```bash
-pip install qiskit qiskit-ibm-runtime numpy scipy fpylll cysignals
+pip install -r requirements.txt
+./reproduce_all.sh          # Ideal sims + zero-trust raw QPU replay & fpylll + 20/20 Rust tests
+# Or replay raw archived QPU bitstrings directly:
+python3 verify_reproducibility.py
+```
+
+Individual benchmark commands:
+```bash
 python3 step1_validate_fix.py
 python3 regev_streaming_engine.py --shots 12 --noise
 python3 regev_lattice_solver.py

@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+title: Streaming Regev RNS Modular Factoring on 156-Qubit IBM Quantum Hardware
+message: >-
+  If you reproduce, build upon, or reference these results, please cite this
+  repository and the archived IBM QPU shot logs it contains.
+type: software
+authors:
+  - given-names: Chaitanya
+    alias: chaitanya1439
+date-released: 2026-12-05
+version: 1.0.0
+repository-code: "https://github.com/chaitanya1439/streaming-regev-rns"
+keywords:
+  - quantum-computing
+  - regev-algorithm
+  - modular-factoring
+  - ibm-quantum
+  - lattice-reduction
+  - fpylll
+  - rns
+  - residue-number-system
+  - reproducibility
+abstract: >-
+  Reproducible research prototype and hardware scaling bundle for Streaming
+  Regev + Residue Number System (RNS) factoring experiments executed on
+  156-qubit IBM Quantum hardware (ibm_marrakesh). Archives raw QPU shot arrays
+  for N=15, N=21, d=4/8/16/46 sweeps, distinct-generator [2,4,11,13] held-out
+  validation, ZZ+XX Bell witnesses, and 3-channel true-U^2/U^1 RNS tests, along
+  with offline zero-trust replay scripts requiring no IBM Quantum credentials.
+references:
+  - title: "An Efficient Quantum Factoring Algorithm"
+    authors:
+      - given-names: Oded
+        family-names: Regev
+    year: 2023
+    type: article
+    doi: "10.48550/arXiv.2308.06572"
