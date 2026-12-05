@@ -1017,6 +1017,111 @@ pub fn run_d46_i128_precision_sweep() -> Vec<D46StressResult> {
     results
 }
 
+// =========================================================================
+// GAP #3c: Zero-crate fpylll backend (std::process::Command -> d46_fpylll_solver.py --solve-json)
+// =========================================================================
+
+/// Invokes the Python fpylll solver via subprocess, passing JSON on stdin.
+/// Uses env!("CARGO_MANIFEST_DIR") fallback to repo root.
+pub fn solve_d46_via_fpylll_backend(
+    basis: &[Vec<i128>],
+    d: usize,
+    samples: &[Vec<f64>],
+    block_size: usize,
+) -> Result<Vec<i64>, String> {
+    let cargo_dir = env!("CARGO_MANIFEST_DIR");
+    let manifest = std::path::Path::new(cargo_dir);
+    let repo_root = manifest
+        .parent()
+        .unwrap_or(manifest)
+        .to_string_lossy()
+        .to_string();
+    let python_script = format!("{}/d46_fpylll_solver.py", repo_root);
+    let venv_python = format!("{}/.venv/bin/python3", repo_root);
+
+    let python = if std::path::Path::new(&venv_python).exists() {
+        venv_python
+    } else {
+        "python3".to_string()
+    };
+
+    let basis_json: Vec<String> = basis
+        .iter()
+        .map(|row| {
+            let cells: Vec<String> = row.iter().map(|v| v.to_string()).collect();
+            format!("[{}]", cells.join(","))
+        })
+        .collect();
+    let samples_json: Vec<String> = samples
+        .iter()
+        .map(|row| {
+            let cells: Vec<String> = row.iter().map(|v| format!("{:.17}", v)).collect();
+            format!("[{}]", cells.join(","))
+        })
+        .collect();
+    let payload_str = format!(
+        "{{\"d\":{},\"basis\":[{}],\"samples\":[{}],\"block_size\":{},\"force_bkz\":false}}",
+        d,
+        basis_json.join(","),
+        samples_json.join(","),
+        block_size
+    );
+
+    let mut child = std::process::Command::new(&python)
+        .arg(&python_script)
+        .arg("--solve-json")
+        .arg("--block-size")
+        .arg(block_size.to_string())
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Failed to spawn fpylll solver: {}", e))?;
+
+    if let Some(mut stdin) = child.stdin.take() {
+        use std::io::Write;
+        stdin.write_all(payload_str.as_bytes())
+            .map_err(|e| format!("Failed to write stdin: {}", e))?;
+    }
+
+    let result = child.wait_with_output()
+        .map_err(|e| format!("Failed to wait for fpylll solver: {}", e))?;
+
+    if !result.status.success() {
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        return Err(format!("fpylll solver exited with {}: {}", result.status, stderr));
+    }
+
+    let stdout_str = String::from_utf8_lossy(&result.stdout);
+    let key = "\"recovered_vector\":";
+    let key_idx = stdout_str
+        .find(key)
+        .ok_or_else(|| format!("Missing 'recovered_vector' in output: {}", stdout_str))?;
+    let after_key = &stdout_str[key_idx + key.len()..];
+    let open_idx = after_key
+        .find('[')
+        .ok_or_else(|| "Malformed recovered_vector array".to_string())?;
+    let rest = &after_key[open_idx + 1..];
+    let close_idx = rest
+        .find(']')
+        .ok_or_else(|| "Unterminated recovered_vector array".to_string())?;
+    let body = rest[..close_idx].trim();
+    if body.is_empty() {
+        return Err("fpylll returned empty recovered_vector".to_string());
+    }
+    let recovered: Vec<i64> = body
+        .split(',')
+        .map(|tok| tok.trim().parse::<i64>().map_err(|e| format!("Invalid int '{}': {}", tok, e)))
+        .collect::<Result<Vec<i64>, String>>()?;
+
+    if recovered.is_empty() || recovered.iter().all(|&x| x == 0) {
+        return Err("fpylll returned zero vector".to_string());
+    }
+
+    Ok(recovered)
+}
+
+
 pub fn run_d46_i128_cr_sweep() -> Vec<D46StressResult> {
     let d = 46usize;
     let m = 128usize;
@@ -1126,5 +1231,115 @@ mod tests {
         eprintln!("  => i128 Dd-GSO boundedness confirmed: row0_dnorm2={} < 1e15 (scale^2 ~7e13)", res.lll_row0_dnorm2);
     }
 
+
+
+    #[test]
+    fn test_d46_zero_noise_fpylll_recovery_strict() {
+        let d = 46usize;
+        let m = 52usize;
+        let B = 22usize;
+        let block_size = 22usize;
+        for &seed in &[777u64, 1001, 2026] {
+            eprintln!(r"\ntest_d46_zero_noise_fpylll_recovery_strict: seed={}", seed);
+            let (r_star, samples, _is_inlier) = synthesize_d46_instance(d, m, 0.0, seed, B);
+            let scale = (1i64 << (B - 1)).max(64);
+            let dual = build_dual_lattice_i128(&samples, scale, d);
+            let recovered = solve_d46_via_fpylll_backend(&dual, d, &samples, block_size)
+                .unwrap_or_else(|e| panic!("fpylll solver failed for seed {}: {}", seed, e));
+
+            assert!(!recovered.is_empty(), "seed {}: empty recovered vector", seed);
+            let nz = recovered.iter().filter(|&&x| x != 0).count();
+            assert!(nz > 0, "seed {}: all-zero recovered vector", seed);
+
+            let mut dists: Vec<f64> = samples.iter().map(|v| {
+                let dot: f64 = recovered.iter().zip(v.iter()).map(|(&r, &vj)| r as f64 * vj).sum();
+                mod1_dist(dot)
+            }).collect();
+            dists.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let median_mod1 = dists[dists.len() / 2];
+            assert!(median_mod1 < 1e-3, "seed {}: median mod1 residual {:.6} >= 1e-3", seed, median_mod1);
+
+            let exact_match = recovered == r_star;
+            let neg_match = recovered.iter().zip(r_star.iter()).all(|(&a, &b)| a == -b);
+            assert!(exact_match || neg_match,
+                "seed {}: recovered {:?} does not match r_star {:?} (exact={} neg={})",
+                seed, recovered, r_star, exact_match, neg_match);
+
+            let norm2: i64 = recovered.iter().map(|&x| x * x).sum();
+            let rstar_norm2: i64 = r_star.iter().map(|&x| x * x).sum();
+            eprintln!("  PASS seed={}: norm2={}/{} median_mod1={:.6} match={}",
+                seed, norm2, rstar_norm2, median_mod1,
+                if exact_match { "exact" } else { "negated" });
+        }
+    }
+
+    #[test]
+    fn test_d46_noisy_fpylll_ransac_strict() {
+        let d = 46usize;
+        let m = 128usize;
+        let B = 22usize;
+        let block_size = 22usize;
+        let subset_k = 16usize;
+        let max_trials = 30usize;
+        for &cr in &[0.05_f64, 0.10] {
+            eprintln!(r"\ntest_d46_noisy_fpylll_ransac_strict: cr={}", cr);
+            let (r_star, samples, _is_inlier) = synthesize_d46_instance(d, m, cr, 777, B);
+            let scale = (1i64 << (B - 1)).max(64);
+
+            let mut best_vec: Option<Vec<i64>> = None;
+            let mut best_inliers = 0usize;
+            let mut rng = SimpleRng::new(9000 + 777 + (cr * 1000.0) as u64);
+
+            for _trial in 0..max_trials {
+                let mut chosen = std::collections::HashSet::new();
+                let mut sub = Vec::with_capacity(subset_k);
+                while sub.len() < subset_k {
+                    let idx = (rng.next_u64() as usize) % m;
+                    if chosen.insert(idx) {
+                        sub.push(samples[idx].clone());
+                    }
+                }
+                let dual = build_dual_lattice_i128(&sub, scale, d);
+                if let Ok(vec) = solve_d46_via_fpylll_backend(&dual, d, &samples, block_size) {
+                    let dists: Vec<f64> = samples.iter().map(|v| {
+                        let dot: f64 = vec.iter().zip(v.iter()).map(|(&r, &vj)| r as f64 * vj).sum();
+                        mod1_dist(dot)
+                    }).collect();
+                    let inliers = dists.iter().filter(|&&d| d < 0.01).count();
+                    if inliers > best_inliers {
+                        best_inliers = inliers;
+                        best_vec = Some(vec);
+                        if inliers >= 96 {
+                            break;
+                        }
+                    }
+                }
+            }
+
+            let recovered = best_vec.expect(&format!("cr={}: RANSAC failed to recover any vector", cr));
+            assert!(best_inliers >= 96,
+                "cr={}: blind inlier count {} < 96/128", cr, best_inliers);
+
+            let mut dists: Vec<f64> = samples.iter().map(|v| {
+                let dot: f64 = recovered.iter().zip(v.iter()).map(|(&r, &vj)| r as f64 * vj).sum();
+                mod1_dist(dot)
+            }).collect();
+            dists.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let median_mod1 = dists[dists.len() / 2];
+            assert!(median_mod1 < 0.01,
+                "cr={}: median mod1 {} >= 0.01", cr, median_mod1);
+
+            let exact_match = recovered == r_star;
+            let neg_match = recovered.iter().zip(r_star.iter()).all(|(&a, &b)| a == -b);
+            assert!(exact_match || neg_match,
+                "cr={}: recovered {:?} does not match r_star {:?} (exact={} neg={})",
+                cr, recovered, r_star, exact_match, neg_match);
+
+            let norm2: i64 = recovered.iter().map(|&x| x * x).sum();
+            let rstar_norm2: i64 = r_star.iter().map(|&x| x * x).sum();
+            eprintln!("  PASS cr={}: norm2={}/{} inliers={}/128 median_mod1={:.6}",
+                cr, norm2, rstar_norm2, best_inliers, median_mod1);
+        }
+    }
 
 }

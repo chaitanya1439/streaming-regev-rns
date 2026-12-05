@@ -115,7 +115,7 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 | RSA-2048 FTQC estimate | ⚠️ CONDITIONAL MODEL | `905,240` phys / `65.8h` @ 0% routing + fixed heuristic component assumptions (`+20%` routing = `1,086,288 > 1M`) |
 | RNS $M > N^2$ CRT arithmetic | ✅ VERIFIED (`256` primes) | `256 × 17`-bit (`M=4,348` bits $> 4,096$) gets `0/100` guarded CRT + `0/25` adversarial `2048`-bit mod-mul errors; `128` primes fails `100/100` on `2047×2047`-bit products |
 | `17`-bit RNS quantum `ctrl_mod_mul` | ✅ VERIFIED (`57` qubits) | `252/252` exact unitaries over real `17`-bit primes (`65537, 65543, 131071`) with `0` ancilla leaks (`6,205` CCX / `21,172` gates @ $p=65537$) |
-| `d=46` planted synthetic LLL | ⚠️ LIMIT CONFIRMED | Overflow-safe `106-bit Dd` + blind `huber_score` (no oracle peeking); bounded LLL yields `ransac_success: false`, `peeling_success: false` (needs `fplll`/GMP BKZ) |
+| `d=46` planted synthetic (Rust bounded LLL vs `fpylll` GMP/MPFR BKZ) | ✅ SOLVED (`fpylll` 6/6 + 3/3) | Rust `25k`-step LLL stops early (`false`), while `fpylll` (GMP + 150-bit MPFR + BKZ-20, wired into strict `cargo test`) recovers exact `±r*` across `6/6` zero-noise seeds (incl. dense `norm2=46`) & `3/3` noisy `k=16` RANSAC (`5%, 10%, 20%`) |
 | Boss fix verification | ✅ RECONCILED | Literature table corrected (Gidney & Ekerå `6,189`), logical `1,244` (`0.61n`), zero-routing caveat explicit |
 
 ---
@@ -135,7 +135,8 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 | `part3_rsa2048_showdown.json` | Part 3 output: RSA-2048 resource estimates |
 | `ibm_hardware_validation.py` | Part 4: Live IBM Quantum `ibm_marrakesh` validation |
 | `part4_ibm_hardware_report.json` | Part 4 output: `ibm_marrakesh` QPU counts & lattice recovery |
-| `rust_regev/` & `part5_rust_gap_closure_report.json` | Part 5 pure-Rust verification suite (`18/18` tests, `0` warnings) & full report |
+| `rust_regev/` & `part5_rust_gap_closure_report.json` | Part 5 Rust verification suite (`20/20` tests, `0` warnings) & full report |
+| `d46_fpylll_solver.py`, `d46_frozen_instances.json`, `part6_d46_fpylll_report.json` | Genuine `fpylll` (GMP/MPFR/BKZ-20) `d=46` acceptance & noisy `k=16` solver |
 | `BOSS_CHALLENGE_REPORT.md` | This file |
 
 ---

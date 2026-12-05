@@ -1,5 +1,7 @@
 __pycache__/
 *.pyc
+.venv/
+.pytest_cache/
 .callidus-tmp/
 debug_*.py
 test_arith.py
