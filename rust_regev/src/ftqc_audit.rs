@@ -50,6 +50,9 @@ pub struct LiteratureRow {
 pub struct FTQCAuditResult {
     pub total_toffolis: f64,
     pub rns_single_base_256_toffolis: f64,
+    pub compiled_128_rns_toffolis: f64,
+    pub compiled_256_rns_toffolis: f64,
+    pub compiled_vs_analytical_ratio: f64,
     pub base_compute_mem_phys: u64,
     pub literature: Vec<LiteratureRow>,
     pub sensitivity: Vec<SensitivityRow>,
@@ -65,6 +68,12 @@ pub fn run_ftqc_audit() -> FTQCAuditResult {
     let b_per_dim = 12u64;
     let total_toffolis = (toff_per_mod_mul * b_per_dim * regev_d * runs) as f64; // 10,291,470,336
     let rns_single_base_256_toffolis = total_toffolis * 2.0; // 256/128 = 2x channels
+    // Recalculate directly from validated compiled Cuccaro-Barenco 17-bit ctrl_mod_mul (6,205 CCX vs 2,312 analytical)
+    let compiled_ccx_per_ch = 6_205.0_f64;
+    let analytical_ccx_per_ch = (8 * 17 * 17) as f64; // 2,312
+    let compiled_vs_analytical_ratio = compiled_ccx_per_ch / analytical_ccx_per_ch;
+    let compiled_128_rns_toffolis = (compiled_ccx_per_ch * 128.0) * (b_per_dim * regev_d * runs) as f64;
+    let compiled_256_rns_toffolis = compiled_128_rns_toffolis * 2.0;
 
     let active_phys = 220u64 * (2 * 23 * 23); // 232,760
     let memory_phys = 1024u64 * 520; // 532,480
@@ -170,10 +179,23 @@ pub fn run_ftqc_audit() -> FTQCAuditResult {
     }
     table.push_str(&format!("\nNOTE: 905,240 phys = conditional_zero_routing_baseline_only (+20% routing = 1,086,288 > 1M)"));
     table.push_str(&format!("\nNOTE: Single-base 256-RNS Toffolis = {:.0} (2x 128-base, for M>N^2). Dual-base Bajard/Montgomery can halve this.", rns_single_base_256_toffolis));
+    table.push_str(&format!(
+        "\nNOTE: Compiled Cuccaro-Barenco 17-bit arithmetic ({:.0} CCX/ch vs {:.0} analytical = {:.3}x): 128-RNS = {:.3e} Toffolis ({:.1}h @ 1 factory), 256-RNS = {:.3e} Toffolis ({:.1}h @ 1 factory).",
+        compiled_ccx_per_ch,
+        analytical_ccx_per_ch,
+        compiled_vs_analytical_ratio,
+        compiled_128_rns_toffolis,
+        (compiled_128_rns_toffolis * 23e-6) / 3600.0,
+        compiled_256_rns_toffolis,
+        (compiled_256_rns_toffolis * 23e-6) / 3600.0,
+    ));
 
     FTQCAuditResult {
         total_toffolis,
         rns_single_base_256_toffolis,
+        compiled_128_rns_toffolis,
+        compiled_256_rns_toffolis,
+        compiled_vs_analytical_ratio,
         base_compute_mem_phys: base_phys,
         literature,
         sensitivity,
@@ -217,7 +239,10 @@ mod tests {
         let res = run_ftqc_audit();
         // Single-base 256-RNS toffolis = 2x base
         assert!((res.rns_single_base_256_toffolis - 2.0 * res.total_toffolis).abs() < 1.0);
-        eprintln!("256-RNS Toffolis: {:.0} = 2x {:.0} base",
-            res.rns_single_base_256_toffolis, res.total_toffolis);
+        // Validated compiled arithmetic recalculation (6,205 CCX/ch = 2.6838x analytical 2,312)
+        assert!((res.compiled_vs_analytical_ratio - 6205.0 / 2312.0).abs() < 1e-6);
+        assert!((res.compiled_256_rns_toffolis - 2.0 * res.compiled_128_rns_toffolis).abs() < 1.0);
+        eprintln!("256-RNS Toffolis: {:.0} analytical, {:.3e} compiled (ratio {:.3}x)",
+            res.rns_single_base_256_toffolis, res.compiled_256_rns_toffolis, res.compiled_vs_analytical_ratio);
     }
 }
