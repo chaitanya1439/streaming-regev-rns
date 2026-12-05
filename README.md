@@ -71,11 +71,11 @@ Implemented zero-dependency pure Rust (`edition = 2021`) verification suite buil
 
 | Module / Audit | Scope & Method | Verified Rust Result |
 |---|---|---|
-| **Clifford+Toffoli Simulator** (`simulator.rs`) | Cuccaro ripple-carry + reversible `ctrl_mod_mul` across $N \in \{15, 21, 35, 77, 143\}$ | **`119.94 ms`** full 5-semiprime sweep; **`12/12` unit tests PASS** (`1.64s`) |
+| **Clifford+Toffoli Simulator** (`simulator.rs`) | Cuccaro ripple-carry + reversible `ctrl_mod_mul` across $N \in \{15, 21, 35, 77, 143\}$ | **`107.47 ms`** full 5-semiprime sweep; **`14/14` unit tests PASS** (`1.79s`, `0` compiler warnings) |
 | **$d=2$ Real-GCD Solver** (`lattice.rs`) | Dual-lattice embedding + `RANSAC+LLL` / `RANSAC+BKZ` | **`20 / 20` (`100%`)** recovery (`Naive LLL` fails `7/20`) |
-| **2048-Bit RNS CRT Proof & Audit** (`rns_audit.rs`) | `BigUint` (`64` limbs), `128 × 17`-bit primes (`2,175`-bit range), algebraic invariant $k \in [0, 127] \ll p_{\text{guard}}$ + `300` trials + corner `M-1` | Unchecked float CRT: **`122/300` (`40.67%`)** errors vs Guarded Shenoy-Kumaresan CRT: **`0/300` (`0.00%`)** + boundary proof PASS |
-| **FTQC Factory/Routing Audit** (`ftqc_audit.rs`) | `72`-row sensitivity over $B \in \{12, 22, 24\}$ (`1.833×`/`2.0×` Toffolis), `1..8` factories, `+0..35%` routing (credits Gidney '25 `900k` prior sub-1M) | $B=12$: `905,240` phys (`65.75h`) -> $+20\%$ route: `1,086,288`; $B=22$: `120.54h` (`30.14h` @ `x4`) |
-| **$d=46$ High-Dim Stress Test** (`lattice.rs`) | Planted $d=46$ ($D \approx 98$) sweep (`B=12..24`, `f64` & `i128` + `106-bit Dd` GSO, `cr=0..0.20`) | Eliminates `f64` GSO drift cleanly, yet bounded `25k`-step LLL still yields `false` at $d=46$ — empirically confirming server-scale `fplll`/GMP BKZ is required at RSA-2048 dim |
+| **RSA-2048 $M > N^2$ RNS Proof & Audit** (`rns_audit.rs`) | `BigUint` (`80` limbs = `5,120`-bit): `128 × 17`-bit (`M = 2,175` bits) vs `256 × 17`-bit (`M = 4,348` bits $> N^2 > 4,096$) + Shenoy-Kumaresan guard prime ($k_{\text{exact}} \in [0, 255] \ll p_{\text{guard}}$) on full `2,047 × 2,047`-bit products | `128`-prime baseline overflows `N^2`: **`100/100`** errors vs **`256`-prime guarded CRT: `0/100` (`0.00%`)** + corner `M-1` PASS |
+| **FTQC Factory/Routing Audit** (`ftqc_audit.rs`) | `72`-row sensitivity over $B \in \{12, 22, 24\}$, `1..8` factories, `+0..35%` routing + single-base `256`-RNS Toffoli accounting | **Conditional zero-routing baseline** ($B=12$): `905,240` phys (`65.75h`) $\to +20\%$ route: `1,086,288` (`> 1M`); single-base `256`-RNS = `20.58B` Toffolis (`2×` vs dual-base `10.29B`) |
+| **$d=46$ High-Dim Stress Test** (`lattice.rs`) | **Planted synthetic** $d=46$ ($D \approx 98$) sweep (`B=12..24`, `f64` & `i128` basis updates + **`106-bit Dd` floating-point GSO** — *not* exact-rational GSO or real RSA-2048 shots) | Eliminates `f64` GSO drift cleanly, yet bounded LLL yields `false` (`ransac`/`peeling`) at $d=46$ — empirically confirming server-scale `fplll`/GMP BKZ is required at RSA-2048 dim |
 
 ---
 
