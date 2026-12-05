@@ -19,8 +19,9 @@ Implemented, debugged, and verified end-to-end using **Callidus CLI (`--privacy`
    * Constructs the integer $(d + m) \times (d + m)$ dual-lattice embedding from actual `StatevectorTrajectorySimulator` phase samples.
    * Combines **RANSAC consensus** + **Huber outlier loss** with from-scratch **LLL** ($\delta = 0.99$) and **BKZ** ($\beta = 4$), rejecting trivial multiples and recovering exact $(p, q)$ across all 5 semiprimes $N \in \{15, 21, 35, 77, 143\}$ under $0\%, 15\%, 20\%$, and $25\%$ shot corruption (**20/20 = 100%** recovery vs **10/20** failures for Naive LLL).
 
-3. **Part 3 — RSA-2048 Surface-Code Spacetime Showdown (`rsa2048_ftqc_benchmark.py`)**
-   * Evaluated under standard surface-code assumptions ($p_{\text{phys}} = 10^{-3}$, $t_{\text{cycle}} = 1.0\,\mu\text{s}$, $d = 23$, $128$ 17-bit RNS moduli, $d_{\text{Regev}} = 46$, $B = 12$, $63$ runs).
+3. **Part 3 — RSA-2048 Surface-Code Parameterized Estimate (`rsa2048_ftqc_benchmark.py`)**
+   * Parameterized lower-bound model under standard surface-code assumptions ($p_{\text{phys}} = 10^{-3}$, $t_{\text{cycle}} = 1.0\,\mu\text{s}$, $d = 23$, $d_{\text{Regev}} = 46$, $B = 12$, $63$ runs) with fixed component assumptions (`220` active logical @ `1,058`, `1,024` yoked memory @ `520`, `1` cultivation factory @ `140k`).
+   * Distinguishes `128 × 17`-bit nominal channels (`M = 2,175` bits $> N$, requiring an unimplemented dual-base modular reduction proof) from single-base **`256 × 17`-bit** ($M = 4,348 > N^2 \approx 4,096$, `2×` Toffolis) and shows `+20%` routing raises physical qubits from `905,240` (conditional `0%` routing baseline) to **`1,086,288 > 1M`**.
 
 ---
 
@@ -44,15 +45,17 @@ Implemented, debugged, and verified end-to-end using **Callidus CLI (`--privacy`
 | **RANSAC + LLL** | **✅ / ✅ / ✅ / ✅** | **✅ / ✅ / ✅ / ✅** | **✅ / ✅ / ✅ / ✅** | **✅ / ✅ / ✅ / ✅** | **✅ / ✅ / ✅ / ✅** | **20 / 20 (`100%`)** |
 | **RANSAC + BKZ** | **✅ / ✅ / ✅ / ✅** | **✅ / ✅ / ✅ / ✅** | **✅ / ✅ / ✅ / ✅** | **✅ / ✅ / ✅ / ✅** | **✅ / ✅ / ✅ / ✅** | **20 / 20 (`100%`)** |
 
-### Part 3 — RSA-2048 Fault-Tolerant Resource Comparison
+### Part 3 — RSA-2048 Fault-Tolerant Resource Estimate (Conditional Baseline vs Literature)
 
 | Architecture | Year | Logical Qubits | Physical Qubits | Toffoli Count | Runtime | Qubit-Days |
 |---|---:|---:|---:|---:|---:|---:|
-| **Streaming RNS-Regev + Yoked Memory (This Work)** | 2026 | **1,244** ($0.61n$) | **905,240** (`< 1M`) | $1.03 \times 10^{10}$ | **65.8 h** | **2,480,020** |
+| **Streaming RNS-Regev (0% Route Baseline, `128`-RNS Nominal)** | 2026 | 1,244 ($0.61n$) | **905,240** (`0%` route; **`1,086,288`** @ `+20%`) | $1.03 \times 10^{10}$ (`2.06e10` single-base `256`-RNS) | 65.8 h (`131.5 h` @ `256`-RNS) | 2,480,020 |
 | Gidney (`arXiv:2505.15917`) | 2025 | 1,400 | 900,000 (`< 1M`) | $5.10 \times 10^{9}$ | 120.0 h | 4,500,000 |
 | Van Kirk & Gidney (`arXiv:2610.06733`) | 2026 | 8,644 | 20,000,000 | $8.00 \times 10^{9}$ | 40.0 h | 33,333,333 |
 | Chevignard, Fouque & Schrottenloher (`ePrint 2024/222`, per run) | 2024 | 1,730 | 62,000,000 | $6.87 \times 10^{10}$ | 120.0 h | 310,000,000 |
 | Gidney & Ekerå | 2021 | 6,189 | 20,000,000 | $2.62 \times 10^{9}$ | 8.0 h | 6,666,667 |
+
+> **Scope & Model Note:** `905,240` physical qubits is a **parameterized, zero-routing conditional baseline** computed from fixed heuristic assumptions (`220` active logical, `1,024` yoked memory @ `520` phys/log, `1` cultivation factory @ `140,000` phys), not an end-to-end validation of physical routing, syndrome decoder bandwidth, factory stalling, or full-circuit failure budget. With `+20%` routing overhead (`1,086,288`), multiple factories, or single-base `256`-prime $M > N^2$ arithmetic (`2.06e10` Toffolis / `131.5h`), requirements exceed this lower bound.
 
 ### Part 4 — Live IBM Quantum QPU Validation (`ibm_marrakesh`, 156 Qubits)
 
@@ -71,7 +74,7 @@ Implemented zero-dependency pure Rust (`edition = 2021`) verification suite buil
 
 | Module / Audit | Scope & Method | Verified Rust Result |
 |---|---|---|
-| **Clifford+Toffoli Simulator** (`simulator.rs`) | Cuccaro ripple-carry + reversible `ctrl_mod_mul` across $N \in \{15, 21, 35, 77, 143\}$ | **`107.47 ms`** full 5-semiprime sweep; **`14/14` unit tests PASS** (`1.79s`, `0` compiler warnings) |
+| **Clifford+Toffoli Simulator** (`simulator.rs`) | Cuccaro ripple-carry + reversible `ctrl_mod_mul` across $N \in \{15, 21, 35, 77, 143\}$ | **`88.95 ms`** full 5-semiprime sweep; **`14/14` unit tests PASS** (`1.97s`, `0` compiler warnings) |
 | **$d=2$ Real-GCD Solver** (`lattice.rs`) | Dual-lattice embedding + `RANSAC+LLL` / `RANSAC+BKZ` | **`20 / 20` (`100%`)** recovery (`Naive LLL` fails `7/20`) |
 | **RSA-2048 $M > N^2$ RNS Proof & Audit** (`rns_audit.rs`) | `BigUint` (`80` limbs = `5,120`-bit): `128 × 17`-bit (`M = 2,175` bits) vs `256 × 17`-bit (`M = 4,348` bits $> N^2 > 4,096$) + Shenoy-Kumaresan guard prime ($k_{\text{exact}} \in [0, 255] \ll p_{\text{guard}}$) on full `2,047 × 2,047`-bit products | `128`-prime baseline overflows `N^2`: **`100/100`** errors vs **`256`-prime guarded CRT: `0/100` (`0.00%`)** + corner `M-1` PASS |
 | **FTQC Factory/Routing Audit** (`ftqc_audit.rs`) | `72`-row sensitivity over $B \in \{12, 22, 24\}$, `1..8` factories, `+0..35%` routing + single-base `256`-RNS Toffoli accounting | **Conditional zero-routing baseline** ($B=12$): `905,240` phys (`65.75h`) $\to +20\%$ route: `1,086,288` (`> 1M`); single-base `256`-RNS = `20.58B` Toffolis (`2×` vs dual-base `10.29B`) |

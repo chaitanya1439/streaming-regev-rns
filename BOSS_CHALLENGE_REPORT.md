@@ -79,23 +79,23 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 
 ---
 
-## Part 3 — RSA-2048 FTQC Surface-Code Spacetime Analysis
+## Part 3 — RSA-2048 FTQC Surface-Code Parameterized Estimate (Conditional Zero-Routing Baseline)
 
 | Method | Year | Logical Qubits | Physical Qubits | Toffolis | Runtime (h) | Qubit-days |
 |--------|------|---------------|----------------|----------|-------------|------------|
-| This work: Clifford+Toffoli Streaming Regev + RNS | 2026 | 1,244 | **905,240** | 1.03e+10 | **65.8** | 2,480,020 |
+| This work (0% route, 128-RNS nominal baseline; heuristic) | 2026 | 1,244 | **905,240** (0% route) | 1.03e+10 | **65.8** | 2,480,020 |
 | Gidney & Ekera (Lit '21) — 8h/20M | 2021 | 6,189 | 20,000,000 | 2.62e+09 | 8 | 6,666,667 |
 | CFS (Lit '24) — ePrint 2024/222 (per run) | 2024 | 1,730 | 62,000,000 | 6.87e+10 | 120 | 310,000,000 |
 | Gidney (Lit '25) — arXiv:2505.15917 | 2025 | 1,400 | **900,000** | 5.10e+09 | 120 | 4,500,000 |
 | Van Kirk & Gidney (Lit '26) — arXiv:2610.06733 | 2026 | 8,644 | 20,000,000 | 8.00e+09 | 40 | 33,333,333 |
 
-*(Source: part3_rsa2048_showdown.json → comparison_table[0..4])*
+*(Source: `part3_rsa2048_showdown.json` & `rust_regev/src/ftqc_audit.rs`)*
 
-**Key findings:**
-- **< 1M physical qubits** (905,240) — this work achieves sub-1M physical qubit threshold
-- **Runtimes compared:** This work 65.8h vs Gidney '25 120h vs CFS '24 120h vs Van Kirk & Gidney '26 40h vs Gidney & Ekera '21 8h
-- **Qubit-days:** This work 2,480,020 far below CFS at 310,000,000 and Gidney & Ekera at 6,666,667 — competitive with Gidney '25 at 4,500,000
-- **Logical qubit count:** This work 1,244 narrowly beats Gidney '25 (1,400) and CFS (1,730) — well below Gidney & Ekera '21 (6,189) and Van Kirk & Gidney '26 (8,644)
+**Model Assumptions & Explicit Caveats:**
+- **Heuristic conditional baseline (`905,240` physical qubits):** Computed in `rsa2048_ftqc_benchmark.py` from fixed component assumptions (`220` active logical @ `1,058` phys/log, `1,024` yoked memory logical @ `520` phys/log, `1` cultivation factory @ `140,000` phys, and **0% routing overhead**). It is **not** a full physical routing, decoder bandwidth, factory queueing, or end-to-end logical failure probability validation.
+- **Routing sensitivity (`+20%` -> `1,086,288` > 1M):** Adding `+20%` surface-code routing overhead in `rust_regev/src/ftqc_audit.rs` raises the footprint to **1,086,288 physical qubits** (`> 1M`), so sub-1M is a conditional zero-routing lower bound only.
+- **RNS dynamic range ($M > N^2$) impact:** The `1.03e+10` Toffoli / `65.8h` nominal baseline assumes `128` 17-bit RNS channels (`~2,175` bits $> N$, requiring an unimplemented separate dual-base Bajard/Montgomery modular-reduction proof). Single-base CRT satisfying $M > N^2$ (`4,348` bits, verified in `rns_audit.rs`) uses `256` primes and doubles single-base Toffolis to `2.06e+10` (`~131.5h` @ `1` factory).
+- **Precision (`B=22`) sensitivity:** At $B=22$ instead of $B=12$, Toffoli volume scales `1.833×` (`~120.5h` @ `1` factory at 128-RNS nominal).
 
 ---
 
@@ -110,8 +110,10 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 | RANSAC+LLL 20% corruption | ✅ PASS | All 5 N recover (p,q) at cr=0.20 |
 | RANSAC+BKZ 25% corruption | ✅ PASS | All 5 N recover (p,q) at cr=0.25 |
 | Naive LLL degradation | ✅ VERIFIED | Naive fails N=21 at cr=0%; N=35 at cr=15%,20%; N=77 at cr=0%,15%,20%; N=143 at ALL cr |
-| RSA-2048 < 1M qubits | ✅ VERIFIED | 905,240 physical qubits, 65.8h |
-| Boss fix verification | ✅ PASS | gidney_ekera corrected (6,189), logical consistent (0.61n), <1M phys |
+| RSA-2048 FTQC estimate | ⚠️ CONDITIONAL MODEL | `905,240` phys / `65.8h` @ 0% routing + fixed heuristic component assumptions (`+20%` routing = `1,086,288 > 1M`) |
+| RNS $M > N^2$ CRT arithmetic | ✅ VERIFIED (`256` primes) | `256 × 17`-bit (`M=4,348` bits $> 4,096$) gets `0/100` guarded CRT errors; `128` primes (`2,175` bits) fails `100/100` on `2047×2047`-bit products |
+| `d=46` planted synthetic LLL | ⚠️ LIMIT CONFIRMED | `i128` + `106-bit Dd` GSO avoids float drift, but bounded LLL yields `ransac_success: false`, `peeling_success: false` (needs `fplll`/GMP BKZ) |
+| Boss fix verification | ✅ RECONCILED | Literature table corrected (Gidney & Ekerå `6,189`), logical `1,244` (`0.61n`), zero-routing caveat explicit |
 
 ---
 
@@ -151,4 +153,4 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 1. **Root cause #1:** `_reset()` in `clifford_toffoli_rns.py` was destroying y-register state → replaced with measure+conditional-X that preserves all other qubits.
 2. **Root cause #2:** `extract_relation_from_basis()` accepted trivial `[0,-4]` relations yielding `[1,N]` factors → now checks pairwise basis combinations AND verifies `recover_factors()` returns non-trivial p,q > 1.
 
-**All 5 semiprimes [15,21,35,77,143] recover exact (p,q) at cr=0% AND cr=20% with RANSAC+LLL.** The RSA-2048 FTQC projection shows **905,240 physical qubits × 65.8h** — below the 1M qubit threshold with weekend-scale runtime. Naive LLL correctly downgraded per JSON: N=21 fails cr=0%, N=35 fails cr=15%/20%, N=77 fails cr=0%/15%/20%, N=143 fails ALL cr.
+**All 5 small semiprimes [15,21,35,77,143] recover exact (p,q) at cr=0%..25% with RANSAC+LLL / RANSAC+BKZ.** On the RSA-2048 extrapolation side: (1) full-width $M > N^2$ (`> 4,096`-bit) RNS CRT reconstruction is verified in Rust (`256 × 17`-bit primes, `M = 4,348` bits, `0/100` errors), (2) the `905,240` physical-qubit figure is explicitly scoped as a **conditional zero-routing, parameterized lower-bound model** (`+20%` routing raises it to `1,086,288 > 1M`, and single-base `256`-RNS doubles Toffolis to `20.58B` unless dual-base modular reduction is proven), and (3) `d=46` planted synthetic bounded LLL records `ransac_success: false` / `peeling_success: false` even with `i128` + `106-bit Dd` GSO, confirming external GMP/`fplll` BKZ is needed at cryptographic dimension.

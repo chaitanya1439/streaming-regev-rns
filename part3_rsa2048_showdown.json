@@ -1,7 +1,7 @@
 {
   "metadata": {
     "title": "RSA-2048 FTQC Surface-Code Spacetime Showdown",
-    "description": "FIXED v3: Verified literature baselines, exact surface-code equations, no clamps",
+    "description": "RECONCILED v4: Verified literature baselines, exact surface-code equations, honest routing/assumptions labeling",
     "surface_code_parameters": {
       "p_phys": 0.001,
       "d_act": 23,
@@ -9,7 +9,15 @@
       "p_logical": "1.00e-37",
       "phys_per_log_active": 1058
     },
-    "n_bits": 2048
+    "n_bits": 2048,
+    "assumptions_qualifiers": {
+      "905240_is_parameterized_zero_routing_baseline": true,
+      "zero_routing_status": "conditional_zero_routing_baseline_not_full_arch_validation",
+      "full_routing_decoder_bandwidth_queue_stalling_not_validated": true,
+      "routed_20pct_phys_qubits": 1086288,
+      "routed_20pct_exceeds_1M": true,
+      "rns_128_vs_256_gap": "architecture_spec.md requires M > N^2 (~4096 bits). 128 x 17-bit primes gives M ~ 2,175 bits (> N only), requiring a separate unimplemented dual-base Bajard/Montgomery modular-reduction proof. Single-base CRT satisfying M > N^2 (4,348 bits, verified in rust_regev/src/rns_audit.rs) requires 256 x 17-bit primes, doubling Toffolis: single_base_256_rns_total_toffolis = 20582940672, single_base_256_rns_runtime_hours = 131.5."
+    }
   },
   "this_work": {
     "n_bits": 2048,
@@ -22,27 +30,36 @@
     },
     "regev_d": 46,
     "bits_per_dimension": 12,
-    "rns_moduli": 128,
+    "rns_moduli_128": 128,
+    "rns_128_dynamic_bits": 2176,
+    "rns_moduli_256": 256,
+    "rns_256_dynamic_bits": 4352,
+    "rns_128_toffolis_per_mod_mul": 295936,
+    "rns_256_toffolis_per_mod_mul": 591872,
     "n_active_logical": 220,
     "n_memory_logical": 1024,
     "n_factories": 1,
     "runs": 63,
-    "toffoli_per_mod_mul": 295936,
-    "toffoli_per_dim": 3551232,
-    "toffolis_per_run": 163356672,
-    "toffolis_per_run_sci": "1.634e+08",
-    "total_toffolis": 10291470336,
-    "total_toffolis_sci_notation": "1.029e+10",
+    "toffoli_per_dim_128": 3551232,
+    "toffoli_per_dim_256": 7102464,
+    "toffolis_per_run_128": 163356672,
+    "toffolis_per_run_128_sci": "1.634e+08",
+    "total_toffolis_128": 10291470336,
+    "total_toffolis_128_sci_notation": "1.029e+10",
     "phys_per_log_active": 1058,
     "phys_per_log_memory": 520,
     "magic_cultivation_phys_qubits": 140000,
     "active_logical_qubits": 220,
     "memory_logical_qubits": 1024,
     "total_logical_qubits": 1244,
-    "total_physical_qubits": 905240,
-    "total_physical_qubits_sci": "9.1e+05",
-    "runtime_hours": 65.8,
-    "qubit_days": 2480020.4
+    "total_physical_qubits_zero_routing": 905240,
+    "routed_20pct_physical_qubits": 1086288,
+    "sub1M_status": "conditional_zero_routing_baseline_only",
+    "routed_20pct_exceeds_1M": true,
+    "runtime_hours_128": 65.8,
+    "qubit_days_128": 2480020.4,
+    "single_base_256_rns_total_toffolis": 20582940672,
+    "single_base_256_rns_runtime_hours": 131.5
   },
   "literature_baselines": {
     "gidney_ekera_2021": {
@@ -108,7 +125,7 @@
   },
   "comparison_table": [
     {
-      "method": "This work: Clifford+Toffoli Streaming Regev + RNS",
+      "method": "This work: Clifford+Toffoli Streaming Regev + RNS (0% route baseline)",
       "year": 2026,
       "logical_qubits": 1244,
       "physical_qubits": 905240,
@@ -117,7 +134,39 @@
       "runtime_hours": 65.8,
       "qubit_days": 2480020.4,
       "total_physical": 0.91,
-      "phys_label": "905,240",
+      "phys_label": "905,240 (0% route baseline)",
+      "sub1M_phys": true,
+      "total_phys_sub_1M_zero_routing_only": true,
+      "routed_20pct_exceeds_1M": true,
+      "routed_20pct_phys_label": "1,086,288 (+20% routing)",
+      "assumptions_status": "conditional_zero_routing_baseline_not_full_arch_validation"
+    },
+    {
+      "method": "This work: Clifford+Toffoli Streaming Regev + RNS (+20% routing)",
+      "year": 2026,
+      "logical_qubits": 1244,
+      "physical_qubits": 1086288,
+      "toffolis": 10291470336,
+      "toffolis_sci": "1.0e+10",
+      "runtime_hours": 65.8,
+      "qubit_days": 2480020.4,
+      "total_physical": 1.09,
+      "phys_label": "1,086,288 (+20% routed)",
+      "sub1M_phys": false,
+      "total_phys_sub_1M_zero_routing_only": false,
+      "routed_20pct_exceeds_1M": true
+    },
+    {
+      "method": "This work: 256-RNS single-base (M > N^2 verified)",
+      "year": 2026,
+      "logical_qubits": 1244,
+      "physical_qubits": 905240,
+      "toffolis": 20582940672,
+      "toffolis_sci": "2.06e+10",
+      "runtime_hours": 131.5,
+      "qubit_days": 4959960.833333333,
+      "total_physical": 0.91,
+      "phys_label": "905,240 (256-RNS, double Toffolis)",
       "sub1M_phys": true
     },
     {
@@ -176,9 +225,13 @@
   "boss_fix_verification": {
     "gidney_ekera_2021_logical_corrected": 6189,
     "this_work_logical_consistent": "0.61n < n",
-    "total_phys_sub_1M": true,
+    "total_phys_sub_1M_zero_routing_only": true,
+    "routed_20pct_exceeds_1M": true,
     "toffoli_consistent": "1.029e+10",
     "qubit_days_consistent": 2480020.4,
-    "all_baselines_fixed_verified": true
+    "all_baselines_fixed_verified": true,
+    "rns_128_moduli_status": "M~2175bits > N only (NOT > N^2 \u2014 see rns_audit.rs)",
+    "rns_256_moduli_status": "M~4348bits > N^2 verified in rns_audit.rs",
+    "single_base_256_rns_required": true
   }
 }

@@ -51,8 +51,8 @@ m_1, m_2, \dots, m_k \quad \text{with} \quad M = \prod_{i=1}^k m_i > N^2
 Each residue channel operates on \(\lceil \log_2 m_i \rceil\) qubits.  Chose \(m_i\) as the first \(k\) primes such that each \(m_i < 2^{n_i}\) with \(n_i \ll n\).
 
 - Modular addition / multiplication is performed **independently** per channel.
-- The Chinese Remainder Theorem (CRT) reconstruction recovers the exact full integer result.
-- Because each channel’s arithmetic width is small, the total logical qubit count **does not exceed** \(n/2\) for RSA-2048 (with 12–16 channels, each ~16–24 bits).
+- The Chinese Remainder Theorem (CRT) reconstruction recovers the exact full integer result whenever \(M = \prod_{i=1}^k m_i > N^2\) (or when an explicit dual-base Montgomery / Bajard modular reduction is implemented between two coprime bases each \(> N\)).
+- For RSA-2048 (\(n = 2048\), \(N^2 \approx 2^{4096}\)), single-base CRT reconstruction with 17-bit primes requires **`k = 256` coprime channels** (\(M \approx 4,348\) bits \(> 4,096\), verified in `rust_regev/src/rns_audit.rs` with a Shenoy-Kumaresan guard prime). The streaming ALU processes small 17-bit residue banks iteratively rather than holding full 4,096-bit ripple-carry scratchpads simultaneously; a smaller 128-channel configuration (\(M \approx 2,175\) bits \(> N\)) does **not** hold \(N^2\) products directly without a separately proven dual-base modular reduction architecture.
 
 ### 3.1 RNS approximate decomposition
 For an integer \(x\) we store its residue vector:
@@ -122,10 +122,11 @@ Executes a `QuantumCircuit` instruction-by-instruction on a `qiskit.quantum_info
 
 | Requirement | Method | Status |
 |-------------|--------|--------|
-| Active logical qubits < n/2 for RSA-2048 | RNS channel width ≤ 24 bits × 12–16 channels | VERIFIED (design) |
-| Streaming: 1 reset control qubit reused across bits/dims | Mid-circuit measure+reset instruction-by-instruction | PASS (trajectory sim) |
-| No prohibited gates (UnitaryGate, Operator, initialize) | `assert_clifford_toffoli` | PASS (tests N=15,21,35) |
-| Correct ctrl_mod_mul up to RSA-1024 | Verified against classical pow(a,b,N) | PASS (small N) |
+| Active logical ALU << n/2 via RNS width decomposition | 17-bit RNS channels streamed (`k=256` single-base for $M>N^2$, or dual-base) | PARAMETERIZED (FTQC estimate; not full physical layout validation) |
+| Streaming: 1 reset control qubit reused across bits/dims | Mid-circuit measure+reset instruction-by-instruction | PASS (trajectory sim, small N) |
+| No prohibited gates (UnitaryGate, Operator, initialize) | `assert_clifford_toffoli` | PASS (tests N=15,21,35,77,143) |
+| Full-width $M > N^2$ CRT arithmetic (`2047×2047`-bit mod 2048-bit $N$) | `BigUint` (`LIMBS=80`), `256 × 17`-bit primes (`M=4,348` bits) + guard prime | PASS (`0/100` errors in `rust_regev/src/rns_audit.rs`) |
+| `ctrl_mod_mul` unitary correctness | Verified against classical `pow(a,b,N)` & Qiskit Statevector | PASS (small N: 15..143) |
 | Depolarizing noise model | Trajectory sim with Pauli noise | IMPLEMENTED |
 
 ## 7. Risk Register

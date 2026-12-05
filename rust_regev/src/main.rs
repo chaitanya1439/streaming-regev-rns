@@ -7,7 +7,7 @@ use std::fs;
 use streaming_regev_rs::{ftqc_audit, lattice, rns_audit, simulator};
 
 fn run_i128_d46_benchmarks() -> (Vec<lattice::D46StressResult>, Vec<lattice::D46StressResult>) {
-    println!("\n--- i128 EXACT LATTICE: d=46 Precision Sweep (B=12..24, cr=0.00) ---");
+    println!("\n--- i128 Basis + 106-bit Dd GSO (Planted Synthetic d=46): Precision Sweep (B=12..24, cr=0.00) ---");
     let precision = lattice::run_d46_i128_precision_sweep();
     println!("{:<4} {:<10} {:<16} {:<14} {:<14} {:<10}", "B", "Scale", "LLL dnorm2", "RANSAC", "Peeling", "||r||^2");
     for r in &precision {
@@ -16,7 +16,7 @@ fn run_i128_d46_benchmarks() -> (Vec<lattice::D46StressResult>, Vec<lattice::D46
             if r.peeling_success { format!("OK ({}rd)", r.peeling_rounds) } else { "FAIL".into() },
             r.recovered_norm_sq);
     }
-    println!("\n--- i128 EXACT LATTICE: d=46 Corruption Sweep at B=22 ---");
+    println!("\n--- i128 Basis + 106-bit Dd GSO (Planted Synthetic d=46): Corruption Sweep at B=24 ---");
     let cr_sweep = lattice::run_d46_i128_cr_sweep();
     println!("{:<5} {:<6} {:<10} {:<20} {:<20} {:<10} {:<12}", "d", "cr", "P_clean", "RANSAC(48)", "Peeling+LLL", "||r||^2", "LLL dnorm2");
     for r in &cr_sweep {
@@ -34,6 +34,8 @@ fn main() {
     println!(" Streaming Regev RNS - Pure Rust Acceleration & Research-Gap Closure");
     println!(" Lattice.rs: i128 exact basis updates + 106-bit Double-Double (Dd) GSO");
     println!(" on planted synthetic d=46 instances (NOT exact-rational GSO, NOT real RSA");
+    println!(" Recovery: ransac_success=false & peeling_success=false at pure-Rust LLL;");
+    println!(" GMP/fplll BKZ required for actual r* recovery at d=46.");
     println!("{}", "=".repeat(80));
 
     let sim_t0 = std::time::Instant::now();
@@ -121,8 +123,16 @@ fn main() {
         r#"    {{"label": "{}", "B": {}, "n_factories": {}, "phys_per_factory": {}, "routing_overhead": {}, "total_physical_qubits": {}, "runtime_hours": {:.2}, "qubit_days": {:.1}, "sub_1m_phys": {}}}"#,
         m.label, m.B, m.n_factories, m.phys_per_factory, m.routing_overhead, m.total_physical_qubits, m.runtime_hours, m.qubit_days, m.sub_1m_phys)).collect();
 
+    let prefix = r#"{"runtime":"Pure Rust std (no external crates)","#;
     let json_body = format!(
-        r#""lattice_note":"i128 exact basis updates + 106-bit Dd GSO on planted synthetic d=46","total_simulator_sweep_ms":{:.3},"simulator":[{}],"d2_recovery":[{}],"d46_f64_precision":[{}],"d46_f64_cr":[{}],"d46_i128_precision":[{}],"d46_i128_cr":[{}],"d46_finding":{{"f64_b12_dnorm2":{},"f64_b22_dnorm2":{},"i128_b12_dnorm2":{},"i128_b22_dnorm2":{},"toffoli_ratio":{:.3}}},"rns_audit":{{"primes_128":{{"n":{},"m_bits":{},"n_trials":{},"err_guarded":{}}},"primes_256":{{"primes_256_bits":{},"m_bits":{},"n_trials":{},"err_guarded":{}}}}},"ftqc":{{"toffolis":{:.0},"rns_256_toffolis":{:.0},"base_phys":{},"sub1m":"conditional_zero_routing_baseline_only","sweep":[{}]}}"#,
+        concat!(
+            r#""lattice_note":"i128 exact basis updates + 106-bit Dd GSO on planted synthetic d=46 (diagnostics only, NOT r* recovery)","#,
+            r#""total_simulator_sweep_ms":{:.3},"simulator":[{}],"d2_recovery":[{}],"#,
+            r#""d46_f64_precision":[{}],"d46_f64_cr":[{}],"d46_i128_precision":[{}],"d46_i128_cr":[{}],"#,
+            r#""d46_finding":{{"f64_b12_dnorm2":{},"f64_b22_dnorm2":{},"i128_b12_dnorm2":{},"i128_b22_dnorm2":{},"toffoli_ratio":{:.3}}},"#,
+            r#""rns_audit":{{"primes_128":{{"n":{},"m_bits":{},"n_trials":{},"err_guarded":{}}},"primes_256":{{"n":{},"m_bits":{},"n_trials":{},"err_guarded":{}}}}},"#,
+            r#""ftqc":{{"toffolis":{:.0},"rns_256_toffolis":{:.0},"base_phys":{},"sub1m":"conditional_zero_routing_baseline_only","assumptions_status":"conditional_zero_routing_baseline_not_full_arch_validation","sweep":[{}]}}"#
+        ),
         sim_total_ms, sim_json.join(","), d2_json.join(","),
         d46_p_json.join(","), d46_cr_json.join(","),
         d46i_p_json.join(","), d46i_cr_json.join(","),
@@ -135,7 +145,7 @@ fn main() {
         ftqc_res.total_toffolis, ftqc_res.rns_single_base_256_toffolis,
         ftqc_res.base_compute_mem_phys, ftqc_json.join(",")
     );
-    let full_json = format!("{{\"runtime\":\"Pure Rust std (no external crates)\",{}}}", json_body);
+    let full_json = format!("{}{}}}", prefix, json_body);
     let out_path = "/media/callidus/1400f64a-f3a1-4a0a-9899-485a4408c3f2/streaming-regev-rns/part5_rust_gap_closure_report.json";
     fs::write(out_path, &full_json).expect("Failed to write report");
     println!("\nSaved JSON report -> {}", out_path);
