@@ -70,6 +70,20 @@ Executed batched `SamplerV2` circuits (explicit Clifford+Toffoli + dynamic mid-c
 | **RNS `mod 3` Period Kernel** | 3 qubits, `59 cz`, depth `208` | `00`: 428, `01`: 301, `11`: 222, `10`: 73 | NISQ latency/noise phase shift (`mod3_match: false`) |
 | **Full Barenco V-chain ($N=15$, ISA compile only)** | **`44,042 cz`**, depth **`107,059`** | Not submitted (ISA audit only) | Quantifies why full Barenco arithmetic needs FTQC |
 
+#### Scaled Hardware Sweep (`ibm_marrakesh`, Job ID `dc9vgoko36ts73d3bd2g`, `512` shots, [`part7_ibm_scaled_qpu_report.json`](part7_ibm_scaled_qpu_report.json))
+
+Using explicit 1-Toffoli Fredkin decomposition (`cx; ccx; cx` in [`ibm_scaled_validation.py`](ibm_scaled_validation.py)), verified 100% on noiseless dynamic `Statevector` prior to QPU submission (`13.52s` live wall time):
+
+| Circuit | ISA Metrics (`ibm_marrakesh`) | Live QPU Signal Fidelity | Classical / `fpylll` Outcome |
+|---|---|---|---|
+| **Bell Anchor** | `2q`, `1 cz`, depth `7` | **`98.24%`** (`503/512`) | Baseline calibration PASS |
+| **$N=21$ ($d=2$) Streaming IQPE** | `6q`, `10 cz`, `3` resets, depth `39` | **`98.05%`** (`502/512`; `262` on `0010`) | Recovers **`21 = 3 × 7`** live |
+| **4-Ch Parallel RNS (`3,5,7,11`)** | `16q`, `29 cz`, `4` resets, depth `35` | **`99.02%`** joint (`507/512` vs `6.25%` rand) | Per-ch `U²`: `99.8% / 99.4% / 99.8% / 100.0%` |
+| **Streaming Regev $d=4$ ($N=15$)** | `5q`, `56 cz`, `3` resets, depth `165` | **`72.46%`** parity (`371/512` vs `50%` rand) | Top bins weighted `[0000,0110]` only; `fpylll`: `False` |
+| **Streaming Regev $d=8$ ($N=15$)** | `5q`, `102 cz`, `7` resets, depth `287` | **`45.51%`** parity (`233/512` vs `25%` rand) | **`fpylll` recovers `[0,0,1,0,0,1,0,0]` (`0.0009s`) → `3 × 5`** |
+| **Streaming Regev $d=16$ ($N=15$)** | `5q`, `198 cz`, `15` resets, depth `603` | **`8.79%`** parity (`45/512` vs `3.125%` rand) | Below RANSAC noise threshold (`fpylll`: `False`) |
+| **Streaming Regev $d=46$ ($N=15$)** | `5q`, `560 cz`, `45` resets, depth `1607` | **`0.00%`** (`512/512` unique shots) | Empirical NISQ decoherence wall (`fpylll`: `False`) |
+
 ### Part 5 — Pure Rust (`std`-only) Acceleration & 3-Gap Research Audit ([`rust_regev/`](rust_regev/Cargo.toml))
 
 Implemented zero-dependency pure Rust (`edition = 2021`) verification suite built via **Callidus CLI (`--model gpt-6-astra`)**:
@@ -95,8 +109,9 @@ python3 regev_streaming_engine.py --shots 12 --noise
 python3 regev_lattice_solver.py
 python3 d46_fpylll_solver.py
 python3 rsa2048_ftqc_benchmark.py
-# Optional live IBM QPU run (requires IBM_QUANTUM_API_KEY & IBM_QUANTUM_CRN env vars):
+# Optional live IBM QPU runs (require IBM_QUANTUM_API_KEY & IBM_QUANTUM_CRN env vars):
 python3 ibm_hardware_validation.py
+python3 ibm_scaled_validation.py --shots 512 --backend ibm_marrakesh
 
 # Rust verification suite (20 tests, enforcing strict fpylll d=46 recovery) & gap-closure benchmark:
 cd rust_regev && cargo test && cargo build --release && ./target/release/streaming_regev_rs
@@ -104,8 +119,8 @@ cd rust_regev && cargo test && cargo build --release && ./target/release/streami
 
 ### Explicit Limitations & Scope
 * **RSA-2048 FTQC (`905,240` physical qubits):** Exploratory, parameterized zero-routing lower bound (`+20%` routing = `1,086,288 > 1M`); physical 2D routing, syndrome decoder bandwidth, factory buffer stalls, and empirical vs analytical per-channel CCX cost (`6,205` compiled Cuccaro-Barenco vs `2,312` analytical $8 w^2$) are not yet unified into a full placed-and-routed surface-code compilation.
-* **High-Dimensional Lattice ($d=46$):** Now strictly solved & asserted (`6/6` zero-noise, `3/3` noisy `5%..20%`) via genuine `fpylll` (GMP `mpz` + MPFR GSO + LLL/BKZ-2.0) on frozen/planted synthetic dual-hyperplane instances (`d46_frozen_instances.json`); real RSA-2048 quantum measurement shots do not yet exist on hardware.
-* **Quantum Execution Scale:** Real unitary & QPU verification covers small semiprimes ($N \le 143$) plus single `17`-bit RNS channel `ctrl_mod_mul` (`57` qubits), not multi-channel CRT arithmetic on live hardware.
+* **High-Dimensional Lattice ($d=46$):** Solved & asserted (`6/6` zero-noise, `3/3` noisy `5%..20%`) via genuine `fpylll` (GMP `mpz` + MPFR GSO + LLL/BKZ-2.0) on synthetic planted instances (`d46_frozen_instances.json`). On live `ibm_marrakesh` QPU hardware (`part7_ibm_scaled_qpu_report.json`), `d=8` recovers `N=15` (`3 × 5`) from raw noisy shots (`45.51%` joint parity fidelity), while unencoded `d=16` (`8.79%`) and `d=46` (`0.00%`, `560 cz` / `45` resets) cross the NISQ decoherence wall and require FTQC/QEC.
+* **Quantum Execution Scale:** Live QPU runs validate $N \in \{15, 21\}$, 4-channel parallel RNS (`mod 3, 5, 7, 11`, `99.02%` joint fidelity across `16` qubits), and Streaming Regev up to $d=8$ recovery ($d=16, 46$ decoherence characterization), plus offline `57`-qubit Clifford+Toffoli simulation for `17`-bit RNS primes — not full multi-hundred-qubit RSA-2048 FTQC execution.
 
-Full detailed findings and JSON reports: [`BOSS_CHALLENGE_REPORT.md`](BOSS_CHALLENGE_REPORT.md), [`part1_circuit_report.json`](part1_circuit_report.json), [`part2_noise_recovery_report.json`](part2_noise_recovery_report.json), [`part3_rsa2048_showdown.json`](part3_rsa2048_showdown.json), [`part4_ibm_hardware_report.json`](part4_ibm_hardware_report.json), [`part5_rust_gap_closure_report.json`](part5_rust_gap_closure_report.json), and [`part6_d46_fpylll_report.json`](part6_d46_fpylll_report.json).
+Full detailed findings and JSON reports: [`BOSS_CHALLENGE_REPORT.md`](BOSS_CHALLENGE_REPORT.md), [`part1_circuit_report.json`](part1_circuit_report.json), [`part2_noise_recovery_report.json`](part2_noise_recovery_report.json), [`part3_rsa2048_showdown.json`](part3_rsa2048_showdown.json), [`part4_ibm_hardware_report.json`](part4_ibm_hardware_report.json), [`part5_rust_gap_closure_report.json`](part5_rust_gap_closure_report.json), [`part6_d46_fpylll_report.json`](part6_d46_fpylll_report.json), and [`part7_ibm_scaled_qpu_report.json`](part7_ibm_scaled_qpu_report.json).
 

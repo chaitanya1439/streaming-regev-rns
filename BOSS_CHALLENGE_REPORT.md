@@ -135,6 +135,7 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 | `part3_rsa2048_showdown.json` | Part 3 output: RSA-2048 resource estimates |
 | `ibm_hardware_validation.py` | Part 4: Live IBM Quantum `ibm_marrakesh` validation |
 | `part4_ibm_hardware_report.json` | Part 4 output: `ibm_marrakesh` QPU counts & lattice recovery |
+| `ibm_scaled_validation.py` & `part7_ibm_scaled_qpu_report.json` | Scaled `ibm_marrakesh` sweep ($N=21$, 4-ch RNS `3,5,7,11`, $d=4..46$ live `fpylll` test) |
 | `rust_regev/` & `part5_rust_gap_closure_report.json` | Part 5 Rust verification suite (`20/20` tests, `0` warnings) & full report |
 | `d46_fpylll_solver.py`, `d46_frozen_instances.json`, `part6_d46_fpylll_report.json` | Genuine `fpylll` (GMP/MPFR/BKZ-20) `d=46` acceptance & noisy `k=16` solver |
 | `BOSS_CHALLENGE_REPORT.md` | This file |
@@ -149,6 +150,18 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 * **2D Streaming Regev IQPE ($N=15$):** `56 cz`, ISA depth `226`, 6 dynamic `reset`/`if_else` stages → `000000`: 537 (`(0.000, 0.000)`), `000100`: 449 (`(0.500, 0.000)`), 38 stray noise shots (**96.3% exact phase capture**) → **`regev_lattice_solver.py` recovers `(3, 5) = 15` (`VALID=True`) directly from live IBM QPU shots**.
 * **RNS `mod 3` Period Kernel:** `59 cz`, depth `208` → `00`: 428, `01`: 301, `11`: 222, `10`: 73 (`mod3_match: false` under NISQ noise).
 * **Full Barenco V-chain ($N=15$) ISA Audit:** **`44,042 cz`**, ISA depth **`107,059`** — confirms quantitative NISQ-to-FTQC threshold.
+
+### Scaled Hardware Sweep (`ibm_marrakesh`, Job ID `dc9vgoko36ts73d3bd2g`, `512` shots/circuit)
+
+* **Fredkin Optimization (`cx; ccx; cx` in `ibm_scaled_validation.py`):** Verified 100% on noiseless dynamic `Statevector` prior to submission (`13.52s` live batch wall time).
+* **Bell Calibration Anchor (`1 cz`, depth `7`):** `98.24%` (`00`: 253, `11`: 250, noise: 9).
+* **$N=21$ ($d=2$) Streaming IQPE (`10 cz`, `3` resets, depth `39`):** **`98.05%` signal fidelity** (`502/512` valid shots, `262` on `0010`) → recovers **`21 = 3 × 7`** live on hardware.
+* **4-Channel Parallel RNS (`mod 3, 5, 7, 11`, `16` qubits, `29 cz`, `4` resets, depth `35`):** **`99.02%` simultaneous joint U² fidelity** (`507/512` vs `6.25%` random baseline; per-channel `99.80% / 99.41% / 99.80% / 100.00%`).
+* **Scaled Streaming Regev $d=4..46$ ($N=15$) + Live `fpylll` Recovery:**
+  * **$d=4$** (`56 cz`, `3` resets, depth `165`): `72.46%` parity fidelity (`371/512` vs `50%` rand), `unique=16`; proportional `d+12` window only held `[0000, 0110]` (`x_3=0`) → `fpylll_ok=False`.
+  * **$d=8$** (`102 cz`, `7` resets, depth `287`): `45.51%` joint 2-triple parity fidelity (`233/512` vs `25%` rand), `unique=174` → **`fpylll` recovers `[0,0,1,0,0,1,0,0]` (`norm2=2`, `0.0009s`) and factors `[3, 5]` live from raw IBM QPU shots**.
+  * **$d=16$** (`198 cz`, `15` resets, depth `603`): `8.79%` parity fidelity (`45/512` vs `3.125%` rand), `unique=493`, below noise threshold → `fpylll_ok=False`.
+  * **$d=46$** (`560 cz`, `45` resets, depth `1607`): `0.00%` (`0/512`, `512/512` unique uniform-like bitstrings), empirical NISQ decoherence wall → `fpylll_ok=False`.
 
 ---
 
