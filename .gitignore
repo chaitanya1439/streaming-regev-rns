@@ -9,3 +9,5 @@ test_toffoli_arith_v2.py
 *.log
 .DS_Store
 
+# Rust build artifacts
+rust_regev/target/

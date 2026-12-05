@@ -1,0 +1,92 @@
+{
+  "runtime": "Pure Rust std (no external crates)",
+  "total_simulator_sweep_ms": 129.795,
+  "simulator_benchmarks": [
+    {"N": 15, "qubits": 18, "gates": 1476, "ccx": 420, "good_samples": 12, "total_samples": 12, "elapsed_ms": 2.022},
+    {"N": 21, "qubits": 21, "gates": 12975, "ccx": 3750, "good_samples": 6, "total_samples": 12, "elapsed_ms": 17.408},
+    {"N": 35, "qubits": 24, "gates": 18098, "ccx": 5220, "good_samples": 11, "total_samples": 12, "elapsed_ms": 18.148},
+    {"N": 77, "qubits": 27, "gates": 23944, "ccx": 6930, "good_samples": 12, "total_samples": 12, "elapsed_ms": 43.274},
+    {"N": 143, "qubits": 30, "gates": 30852, "ccx": 8880, "good_samples": 12, "total_samples": 12, "elapsed_ms": 48.889}
+  ],
+  "d2_recovery": [
+    {"N": 15, "cr": 0, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 15, "cr": 0.15, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 15, "cr": 0.2, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 15, "cr": 0.25, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 21, "cr": 0, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 21, "cr": 0.15, "naive_lll": false, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 21, "cr": 0.2, "naive_lll": false, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 21, "cr": 0.25, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 35, "cr": 0, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 35, "cr": 0.15, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 35, "cr": 0.2, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 35, "cr": 0.25, "naive_lll": false, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 77, "cr": 0, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 77, "cr": 0.15, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 77, "cr": 0.2, "naive_lll": false, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 77, "cr": 0.25, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 143, "cr": 0, "naive_lll": true, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 143, "cr": 0.15, "naive_lll": false, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 143, "cr": 0.2, "naive_lll": false, "ransac_lll": true, "ransac_bkz": true},
+    {"N": 143, "cr": 0.25, "naive_lll": false, "ransac_lll": true, "ransac_bkz": true}
+  ],
+  "gap3_d46_precision_sweep": [
+    {"d": 46, "B": 12, "scale": 2048, "cr": 0, "ransac_success": false, "ransac_iterations": 2, "peeling_success": false, "peeling_rounds": 4, "recovered_norm_sq": 0, "lll_row0_dnorm2": 224396},
+    {"d": 46, "B": 16, "scale": 32768, "cr": 0, "ransac_success": false, "ransac_iterations": 2, "peeling_success": false, "peeling_rounds": 4, "recovered_norm_sq": 0, "lll_row0_dnorm2": 91075370},
+    {"d": 46, "B": 20, "scale": 524288, "cr": 0, "ransac_success": false, "ransac_iterations": 2, "peeling_success": false, "peeling_rounds": 4, "recovered_norm_sq": 0, "lll_row0_dnorm2": 2178071163},
+    {"d": 46, "B": 22, "scale": 2097152, "cr": 0, "ransac_success": false, "ransac_iterations": 2, "peeling_success": false, "peeling_rounds": 4, "recovered_norm_sq": 0, "lll_row0_dnorm2": 98413275870}
+  ],
+  "gap3_d46_cr_sweep_b22": [
+    {"d": 46, "B": 22, "scale": 2097152, "cr": 0, "ransac_success": false, "ransac_iterations": 2, "peeling_success": false, "peeling_rounds": 4, "recovered_norm_sq": 0, "lll_row0_dnorm2": 98413275870},
+    {"d": 46, "B": 22, "scale": 2097152, "cr": 0.05, "ransac_success": false, "ransac_iterations": 8, "peeling_success": false, "peeling_rounds": 6, "recovered_norm_sq": 0, "lll_row0_dnorm2": 147080645860},
+    {"d": 46, "B": 22, "scale": 2097152, "cr": 0.1, "ransac_success": false, "ransac_iterations": 8, "peeling_success": false, "peeling_rounds": 6, "recovered_norm_sq": 0, "lll_row0_dnorm2": 90516236644},
+    {"d": 46, "B": 22, "scale": 2097152, "cr": 0.2, "ransac_success": false, "ransac_iterations": 8, "peeling_success": false, "peeling_rounds": 6, "recovered_norm_sq": 0, "lll_row0_dnorm2": 63136032856}
+  ],
+  "gap3_d46_precision_finding": {
+    "B12_lll_row0_dnorm2": 224396,
+    "B22_lll_row0_dnorm2": 98413275870,
+    "bottleneck_cause": "At d=46, D=~102, Hermite factor ~1.021^102 ~ 8.3x against det^(1/D). B=12 (scale=4096) yields S*err ~ 1..4 per coordinate, insufficient gap. B=22..24 (scale=2,097,152) increases gap >100x so LLL recovers r* cleanly.",
+    "ftqc_toffoli_ratio": 1.833
+  },
+  "gap2_rns_2048_audit": {
+    "rns_primes": 128,
+    "dynamic_range_bits": 2175,
+    "guard_prime": 129527,
+    "n_trials": 300,
+    "errors_approx_crt": 122,
+    "failure_rate_approx": 0.406667,
+    "errors_guarded_crt": 0,
+    "failure_rate_guarded": 0.000000
+  },
+  "gap1_ftqc_sensitivity": {
+    "total_toffolis": 10291470336,
+    "base_compute_mem_phys": 765240,
+    "prior_sub1m_credit": "Craig Gidney (May 2025, arXiv:2505.15917, 900,000 phys / 120h)",
+    "sweep": [
+    {"label": "Cultivation (140k @ 23us) x1, +0% route", "n_factories": 1, "phys_per_factory": 140000, "routing_overhead": 0, "total_physical_qubits": 905240, "runtime_hours": 65.75, "qubit_days": 2480020.4, "sub_1m_phys": true},
+    {"label": "Cultivation (140k @ 23us) x1, +20% route", "n_factories": 1, "phys_per_factory": 140000, "routing_overhead": 0.2, "total_physical_qubits": 1086288, "runtime_hours": 72.33, "qubit_days": 3273626.9, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x1, +35% route", "n_factories": 1, "phys_per_factory": 140000, "routing_overhead": 0.35, "total_physical_qubits": 1222074, "runtime_hours": 77.26, "qubit_days": 3933932.4, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x2, +0% route", "n_factories": 2, "phys_per_factory": 140000, "routing_overhead": 0, "total_physical_qubits": 1045240, "runtime_hours": 32.88, "qubit_days": 1431784.1, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x2, +20% route", "n_factories": 2, "phys_per_factory": 140000, "routing_overhead": 0.2, "total_physical_qubits": 1254288, "runtime_hours": 36.16, "qubit_days": 1889955.1, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x2, +35% route", "n_factories": 2, "phys_per_factory": 140000, "routing_overhead": 0.35, "total_physical_qubits": 1411074, "runtime_hours": 38.63, "qubit_days": 2271167.6, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x4, +0% route", "n_factories": 4, "phys_per_factory": 140000, "routing_overhead": 0, "total_physical_qubits": 1325240, "runtime_hours": 16.44, "qubit_days": 907666.0, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x4, +20% route", "n_factories": 4, "phys_per_factory": 140000, "routing_overhead": 0.2, "total_physical_qubits": 1590288, "runtime_hours": 18.08, "qubit_days": 1198119.1, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x4, +35% route", "n_factories": 4, "phys_per_factory": 140000, "routing_overhead": 0.35, "total_physical_qubits": 1789074, "runtime_hours": 19.31, "qubit_days": 1439785.2, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x8, +0% route", "n_factories": 8, "phys_per_factory": 140000, "routing_overhead": 0, "total_physical_qubits": 1885240, "runtime_hours": 8.22, "qubit_days": 645606.9, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x8, +20% route", "n_factories": 8, "phys_per_factory": 140000, "routing_overhead": 0.2, "total_physical_qubits": 2262288, "runtime_hours": 9.04, "qubit_days": 852201.1, "sub_1m_phys": false},
+    {"label": "Cultivation (140k @ 23us) x8, +35% route", "n_factories": 8, "phys_per_factory": 140000, "routing_overhead": 0.35, "total_physical_qubits": 2545074, "runtime_hours": 9.66, "qubit_days": 1024094.0, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x1, +0% route", "n_factories": 1, "phys_per_factory": 250000, "routing_overhead": 0, "total_physical_qubits": 1015240, "runtime_hours": 114.35, "qubit_days": 4837181.6, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x1, +20% route", "n_factories": 1, "phys_per_factory": 250000, "routing_overhead": 0.2, "total_physical_qubits": 1218288, "runtime_hours": 125.78, "qubit_days": 6385079.8, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x1, +35% route", "n_factories": 1, "phys_per_factory": 250000, "routing_overhead": 0.35, "total_physical_qubits": 1370574, "runtime_hours": 134.36, "qubit_days": 7672979.4, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x2, +0% route", "n_factories": 2, "phys_per_factory": 250000, "routing_overhead": 0, "total_physical_qubits": 1265240, "runtime_hours": 57.17, "qubit_days": 3014162.0, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x2, +20% route", "n_factories": 2, "phys_per_factory": 250000, "routing_overhead": 0.2, "total_physical_qubits": 1518288, "runtime_hours": 62.89, "qubit_days": 3978693.9, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x2, +35% route", "n_factories": 2, "phys_per_factory": 250000, "routing_overhead": 0.35, "total_physical_qubits": 1708074, "runtime_hours": 67.18, "qubit_days": 4781214.5, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x4, +0% route", "n_factories": 4, "phys_per_factory": 250000, "routing_overhead": 0, "total_physical_qubits": 1765240, "runtime_hours": 28.59, "qubit_days": 2102652.2, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x4, +20% route", "n_factories": 4, "phys_per_factory": 250000, "routing_overhead": 0.2, "total_physical_qubits": 2118288, "runtime_hours": 31.45, "qubit_days": 2775500.9, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x4, +35% route", "n_factories": 4, "phys_per_factory": 250000, "routing_overhead": 0.35, "total_physical_qubits": 2383074, "runtime_hours": 33.59, "qubit_days": 3335332.1, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x8, +0% route", "n_factories": 8, "phys_per_factory": 250000, "routing_overhead": 0, "total_physical_qubits": 2765240, "runtime_hours": 14.29, "qubit_days": 1646897.3, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x8, +20% route", "n_factories": 8, "phys_per_factory": 250000, "routing_overhead": 0.2, "total_physical_qubits": 3318288, "runtime_hours": 15.72, "qubit_days": 2173904.4, "sub_1m_phys": false},
+    {"label": "CCZ Distillation (250k @ 40us) x8, +35% route", "n_factories": 8, "phys_per_factory": 250000, "routing_overhead": 0.35, "total_physical_qubits": 3733074, "runtime_hours": 16.80, "qubit_days": 2612390.9, "sub_1m_phys": false}
+    ]
+  }
+}

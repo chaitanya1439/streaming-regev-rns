@@ -61,9 +61,21 @@ Executed batched `SamplerV2` circuits (explicit Clifford+Toffoli + dynamic mid-c
 | Experiment | Backend ISA Metrics | Raw QPU Hardware Output (`1,024` shots) | Outcome |
 |---|---|---|---|
 | **2D Streaming Regev IQPE ($N=15$)** | 5 qubits, `56 cz`, depth `226`, 6 dynamic `reset` + `if_else` | `000000`: 537 (`(0.000, 0.000)`), `000100`: 449 (`(0.500, 0.000)`), 14 noise bins: 38 | **96.3% exact phase signal**; `RANSAC+BKZ` recovers **`3 × 5 = 15`** |
-| **Bell Calibration Anchor** | 2 qubits, `1 cz`, depth `7` | `00`: 520, `11`: 491, errors: 13 | **`98.7%` live Bell fidelity** |
+| **Bell Calibration Anchor** | 2 qubits, `1 cz`, depth `7` | `00`: 520, `11`: 491, errors: 13 | **`98.7%` Z-basis Bell correlation** (`P(00)+P(11)`) |
 | **RNS `mod 3` Period Kernel** | 3 qubits, `59 cz`, depth `208` | `00`: 428, `01`: 301, `11`: 222, `10`: 73 | NISQ latency/noise phase shift (`mod3_match: false`) |
 | **Full Barenco V-chain ($N=15$, ISA compile only)** | **`44,042 cz`**, depth **`107,059`** | Not submitted (ISA audit only) | Quantifies why full Barenco arithmetic needs FTQC |
+
+### Part 5 — Pure Rust (`std`-only) Acceleration & 3-Gap Research Audit ([`rust_regev/`](rust_regev/Cargo.toml))
+
+Implemented zero-dependency pure Rust (`edition = 2021`) verification suite built via **Callidus CLI (`--model gpt-6-astra`)**:
+
+| Module / Audit | Scope & Method | Verified Rust Result |
+|---|---|---|
+| **Clifford+Toffoli Simulator** (`simulator.rs`) | Cuccaro ripple-carry + reversible `ctrl_mod_mul` across $N \in \{15, 21, 35, 77, 143\}$ | **`129.80 ms`** full 5-semiprime sweep; exact unitarity unit tests pass |
+| **$d=2$ Real-GCD Solver** (`lattice.rs`) | Dual-lattice embedding + `RANSAC+LLL` / `RANSAC+BKZ` | **`20 / 20` (`100%`)** recovery (`Naive LLL` fails `7/20`) |
+| **2048-Bit RNS CRT Audit** (`rns_audit.rs`) | `BigUint` (`64` limbs) + `128 × 17`-bit primes (`2,175`-bit range, `300` trials) | Unchecked float CRT: **`122/300` (`40.67%`)** errors vs Guarded Shenoy-Kumaresan CRT: **`0/300` (`0.00%`)** |
+| **FTQC Factory/Routing Audit** (`ftqc_audit.rs`) | Sensitivity over `1..8` factories, `+0..35%` routing (credits Gidney '25 `900k` prior sub-1M) | `x1, +0%`: `905,240` phys (`65.75h`); `+20%` route: `1,086,288`; `x8`: `1.89M–2.55M` phys (`8.22h`) |
+| **$d=46$ High-Dim Stress Test** (`lattice.rs`) | Planted $d=46$ ($D \approx 102$) hyperplane sweep (`B=12..22`, `cr=0..0.20`) | Standard 30k-step `f64` LLL failed (`false`) across $B=12..22$ — empirically confirming exact-integer BKZ (`fplll`/MPFR) is required at RSA-2048 dim |
 
 ---
 
@@ -77,7 +89,10 @@ python3 regev_lattice_solver.py
 python3 rsa2048_ftqc_benchmark.py
 # Optional live IBM QPU run (requires IBM_QUANTUM_API_KEY & IBM_QUANTUM_CRN env vars):
 python3 ibm_hardware_validation.py
+
+# Pure Rust (zero external dependencies) tests & gap-closure benchmark:
+cd rust_regev && cargo test && cargo build --release && ./target/release/streaming_regev_rs
 ```
 
-Full detailed findings and JSON reports: [`BOSS_CHALLENGE_REPORT.md`](BOSS_CHALLENGE_REPORT.md), [`part1_circuit_report.json`](part1_circuit_report.json), [`part2_noise_recovery_report.json`](part2_noise_recovery_report.json), [`part3_rsa2048_showdown.json`](part3_rsa2048_showdown.json), and [`part4_ibm_hardware_report.json`](part4_ibm_hardware_report.json).
+Full detailed findings and JSON reports: [`BOSS_CHALLENGE_REPORT.md`](BOSS_CHALLENGE_REPORT.md), [`part1_circuit_report.json`](part1_circuit_report.json), [`part2_noise_recovery_report.json`](part2_noise_recovery_report.json), [`part3_rsa2048_showdown.json`](part3_rsa2048_showdown.json), [`part4_ibm_hardware_report.json`](part4_ibm_hardware_report.json), and [`part5_rust_gap_closure_report.json`](part5_rust_gap_closure_report.json).
 
