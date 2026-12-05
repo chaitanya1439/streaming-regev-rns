@@ -11,6 +11,289 @@
 use std::collections::HashSet;
 use crate::simulator::{gcd_u64, mod_inv_u64, mod_pow_u64, simulate_streaming_iqpe, RegevInstance, RngCore, SimpleRng};
 
+// ===== 106-bit Double-Double (Dd) arithmetic =====
+#[derive(Clone, Copy, Debug)]
+pub struct Dd { pub hi: f64, pub lo: f64 }
+
+impl Dd {
+    #[inline]
+    pub fn from_f64(x: f64) -> Self { Dd { hi: x, lo: 0.0 } }
+    #[inline]
+    pub fn from_i128(x: i128) -> Self { Dd::from_f64(x as f64) }
+    #[inline]
+    pub fn to_f64(self) -> f64 { self.hi + self.lo }
+    #[inline]
+    pub fn quick_two_sum(a: f64, b: f64) -> (f64, f64) {
+        let s = a + b;
+        let e = b - (s - a);
+        (s, e)
+    }
+    #[inline]
+    pub fn two_sum(a: f64, b: f64) -> (f64, f64) {
+        let s = a + b;
+        let v = s - a;
+        let e = (a - (s - v)) + (b - v);
+        (s, e)
+    }
+    #[inline]
+    pub fn two_prod(a: f64, b: f64) -> (f64, f64) {
+        let p = a * b;
+        let e = a.mul_add(b, -p);
+        (p, e)
+    }
+    #[inline]
+    pub fn add(self, other: Dd) -> Dd {
+        let (s, e) = Dd::two_sum(self.hi, other.hi);
+        let v = (self.lo + other.lo) + e;
+        let (r_hi, r_lo) = Dd::two_sum(s, v);
+        Dd { hi: r_hi, lo: r_lo }
+    }
+    #[inline]
+    pub fn sub(self, other: Dd) -> Dd {
+        self.add(Dd { hi: -other.hi, lo: -other.lo })
+    }
+    #[inline]
+    pub fn mul(self, other: Dd) -> Dd {
+        let (p1, p2) = Dd::two_prod(self.hi, other.hi);
+        let p3 = self.hi * other.lo + self.lo * other.hi + p2;
+        let (r_hi, r_lo) = Dd::two_sum(p1, p3);
+        Dd { hi: r_hi, lo: r_lo }
+    }
+    #[inline]
+    pub fn div(self, other: Dd) -> Dd {
+        let q = self.hi / other.hi;
+        let (p1, p2) = Dd::two_prod(q, other.hi);
+        let r = (self.lo - p2 - q * other.lo + (self.hi - p1)) / other.hi;
+        let (r_hi, r_lo) = Dd::two_sum(q, r);
+        Dd { hi: r_hi, lo: r_lo }
+    }
+}
+
+pub fn gram_schmidt_dd_gso(basis: &[Vec<i128>]) -> (Vec<Vec<Dd>>, Vec<Vec<f64>>, Vec<f64>) {
+    let n = basis.len();
+    if n == 0 {
+        return (vec![], vec![], vec![]);
+    }
+    let cols = basis[0].len();
+    let mut bstar = vec![vec![Dd::from_f64(0.0); cols]; n];
+    let mut mu = vec![vec![0.0_f64; n]; n];
+    let mut b_sq = vec![0.0_f64; n];
+    for i in 0..n {
+        for c in 0..cols {
+            bstar[i][c] = Dd::from_i128(basis[i][c]);
+        }
+        for j in 0..i {
+            let mut denom = Dd::from_f64(0.0);
+            for c in 0..cols {
+                let term = bstar[j][c].mul(bstar[j][c]);
+                denom = denom.add(term);
+            }
+            let d_hi = denom.hi;
+            let d_lo = denom.lo;
+            if d_hi.abs() > 1e-18 || d_lo.abs() > 1e-18 {
+                let mut dot = Dd::from_f64(0.0);
+                for c in 0..cols {
+                    let bc = Dd::from_i128(basis[i][c]);
+                    dot = dot.add(bc.mul(bstar[j][c]));
+                }
+                let mu_dd = dot.div(denom);
+                mu[i][j] = mu_dd.to_f64();
+                let mu_f = mu_dd;
+                for c in 0..cols {
+                    bstar[i][c] = bstar[i][c].sub(mu_f.mul(bstar[j][c]));
+                }
+            }
+        }
+        let mut n2 = Dd::from_f64(0.0);
+        for c in 0..cols {
+            n2 = n2.add(bstar[i][c].mul(bstar[i][c]));
+        }
+        b_sq[i] = n2.to_f64();
+    }
+    (bstar, mu, b_sq)
+}
+
+pub fn gram_schmidt_i128_gso(basis: &[Vec<i128>]) -> (Vec<Vec<f64>>, Vec<Vec<f64>>) {
+    let n = basis.len();
+    if n == 0 {
+        return (vec![], vec![]);
+    }
+    let cols = basis[0].len();
+    let mut bstar = vec![vec![0.0_f64; cols]; n];
+    let mut mu = vec![vec![0.0_f64; n]; n];
+    for i in 0..n {
+        for c in 0..cols {
+            bstar[i][c] = basis[i][c] as f64;
+        }
+        for j in 0..i {
+            let denom: f64 = bstar[j].iter().map(|x| x * x).sum();
+            if denom > 1e-18 {
+                let dot: f64 = (0..cols).map(|c| basis[i][c] as f64 * bstar[j][c]).sum();
+                mu[i][j] = dot / denom;
+                for c in 0..cols {
+                    bstar[i][c] -= mu[i][j] * bstar[j][c];
+                }
+            }
+        }
+    }
+    (bstar, mu)
+}
+
+pub fn lll_reduce_i128(input: &[Vec<i128>], delta: f64, max_iterations: usize) -> Vec<Vec<i128>> {
+    let mut b = input.to_vec();
+    let n = b.len();
+    if n < 2 {
+        return b;
+    }
+    let cols = b[0].len();
+    let (mut _bstar_dd, mut mu, mut b_sq) = gram_schmidt_dd_gso(&b);
+    let mut k = 1usize;
+    let mut iters = 0usize;
+    let mut swaps = 0usize;
+
+    while k < n && iters < max_iterations {
+        iters += 1;
+        for j in (0..k).rev() {
+            if mu[k][j].abs() > 0.5 {
+                let q_f = mu[k][j].round();
+                let q = q_f as i128;
+                if q == 0 {
+                    continue;
+                }
+                let mut cand = b[k].clone();
+                let mut overflow = false;
+                for c in 0..cols {
+                    if let Some(prod) = b[j][c].checked_mul(q) {
+                        if let Some(diff) = cand[c].checked_sub(prod) {
+                            cand[c] = diff;
+                            continue;
+                        }
+                    }
+                    overflow = true;
+                    break;
+                }
+                if overflow {
+                    let tmp = gram_schmidt_dd_gso(&b);
+                    _bstar_dd = tmp.0;
+                    mu = tmp.1;
+                    b_sq = tmp.2;
+                    break;
+                }
+                b[k] = cand;
+                for s in 0..j {
+                    mu[k][s] -= q_f * mu[j][s];
+                }
+                mu[k][j] -= q_f;
+                if q.abs() > 512 {
+                    let tmp = gram_schmidt_dd_gso(&b);
+                    _bstar_dd = tmp.0;
+                    mu = tmp.1;
+                    b_sq = tmp.2;
+                }
+            }
+        }
+        let n_k = b_sq[k];
+        let n_k1 = b_sq[k - 1];
+        if n_k1 > 1e-18 && n_k > 1e-18 {
+            if n_k >= (delta - mu[k][k - 1] * mu[k][k - 1]) * n_k1 {
+                k += 1;
+            } else {
+                let mu_old = mu[k][k - 1];
+                let b_new_k1 = n_k + mu_old * mu_old * n_k1;
+                b.swap(k, k - 1);
+                if b_new_k1 > 1e-18 {
+                    let mu_new = mu_old * n_k1 / b_new_k1;
+                    let b_new_k = n_k * n_k1 / b_new_k1;
+                    for j in 0..(k - 1) {
+                        let t = mu[k - 1][j];
+                        mu[k - 1][j] = mu[k][j];
+                        mu[k][j] = t;
+                    }
+                    mu[k][k - 1] = mu_new;
+                    b_sq[k - 1] = b_new_k1;
+                    b_sq[k] = b_new_k;
+                    for i in (k + 1)..n {
+                        let t = mu[i][k];
+                        mu[i][k] = mu[i][k - 1] - mu_old * t;
+                        mu[i][k - 1] = t + mu_new * mu[i][k];
+                    }
+                } else {
+                    let tmp = gram_schmidt_dd_gso(&b);
+                    _bstar_dd = tmp.0;
+                    mu = tmp.1;
+                    b_sq = tmp.2;
+                }
+                swaps += 1;
+                if swaps % 512 == 0 {
+                    let tmp = gram_schmidt_dd_gso(&b);
+                    _bstar_dd = tmp.0;
+                    mu = tmp.1;
+                    b_sq = tmp.2;
+                }
+                k = if k > 1 { k - 1 } else { 1 };
+            }
+        } else {
+            k += 1;
+        }
+    }
+    b
+}
+
+pub fn build_dual_lattice_i128(samples: &[Vec<f64>], scale: i64, d: usize) -> Vec<Vec<i128>> {
+    let m = samples.len();
+    let dim = d + m;
+    let mut b = vec![vec![0i128; dim]; dim];
+    // Orthogonal [0 | S*I_m] rows FIRST (rows 0..m) — starts already reduced
+    for i in 0..m {
+        b[i][d + i] = scale as i128;
+    }
+    // [e_j | round(S*v)] rows SECOND (rows m..m+d)
+    for j in 0..d {
+        let row = m + j;
+        b[row][j] = 1;
+        for i in 0..m {
+            b[row][d + i] = (scale as f64 * samples[i][j]).round() as i128;
+        }
+    }
+    b
+}
+
+pub fn extract_relation_i128(basis: &[Vec<i128>], d: usize) -> Vec<Vec<i64>> {
+    let mut candidates: Vec<Vec<i64>> = Vec::new();
+    let mut seen: HashSet<Vec<i64>> = HashSet::new();
+    for row in basis {
+        let r: Vec<i64> = (0..d).map(|j| row[j] as i64).collect();
+        if r.iter().all(|&x| x % 2 == 0) {
+            let half: Vec<i64> = r.iter().map(|&x| x / 2).collect();
+            if half.iter().any(|&x| x != 0) && seen.insert(half.clone()) {
+                candidates.push(half);
+            }
+        }
+        if r.iter().any(|&x| x != 0) && seen.insert(r.clone()) {
+            candidates.push(r);
+        }
+    }
+    candidates.sort_by_key(|a| a.iter().map(|&x| (x as i128) * (x as i128)).sum::<i128>());
+    let top = candidates.len().min(6);
+    let mut extras = Vec::new();
+    for i in 0..top {
+        for j in (i + 1)..top {
+            let plus: Vec<i64> = (0..d).map(|k| candidates[i][k] + candidates[j][k]).collect();
+            let minus: Vec<i64> = (0..d).map(|k| candidates[i][k] - candidates[j][k]).collect();
+            extras.push(plus);
+            extras.push(minus);
+        }
+    }
+    for e in extras {
+        if e.iter().any(|&x| x != 0) && seen.insert(e.clone()) {
+            candidates.push(e);
+        }
+    }
+    candidates.sort_by_key(|a| a.iter().map(|&x| (x as i128) * (x as i128)).sum::<i128>());
+    candidates.truncate(24);
+    candidates
+}
+
 fn gram_schmidt(basis: &[Vec<f64>]) -> (Vec<Vec<f64>>, Vec<Vec<f64>>) {
     let n = basis.len();
     let cols = if n > 0 { basis[0].len() } else { 0 };
@@ -561,6 +844,142 @@ pub fn run_d46_stress_test() -> Vec<D46StressResult> {
     results
 }
 
+pub fn run_d46_i128_single(d: usize, m: usize, B: usize, cr: f64, seed: u64) -> D46StressResult {
+    let scale = (1i64 << (B - 1)).max(64);
+    let (r_star, samples, inlier_mask) = synthesize_d46_instance(d, m, cr, seed, B);
+    let true_inliers: Vec<Vec<f64>> = samples
+        .iter()
+        .zip(inlier_mask.iter())
+        .filter(|&(_, &flag)| flag)
+        .map(|(v, _)| v.clone())
+        .collect();
+    let subset_k = (d + 4).min(m); // 50 rows -> D = 96
+    let m_diag = (d + 6).min(m); // 52 rows -> D = 98
+
+    let dual_diag = build_dual_lattice_i128(&samples[..m_diag], scale, d);
+    let red_diag = lll_reduce_i128(&dual_diag, 0.99, 25_000);
+    // Min non-zero row norm^2 among first 12 rows, else fallback to red_diag[0]
+    let lll_row0_dnorm2: i64 = red_diag.iter().take(12).filter_map(|row| {
+        let n2: i64 = (0..d).map(|j| { let r = row[j] as i64; r.saturating_mul(r) }).sum();
+        if n2 > 0 { Some(n2) } else { None }
+    }).min().unwrap_or_else(|| {
+        (0..d).map(|j| { let r = red_diag[0][j] as i64; r.saturating_mul(r) }).sum()
+    });
+
+    let mut rng = SimpleRng::new(909);
+    let mut ransac_ok = false;
+    let n_trials = if cr == 0.0 { 1 } else { 4 };
+    let mut ransac_it = n_trials;
+    for it in 0..n_trials {
+        let mut chosen = HashSet::new();
+        let mut sub = Vec::with_capacity(subset_k);
+        while sub.len() < subset_k {
+            let idx = (rng.next_u64() as usize) % m;
+            if chosen.insert(idx) {
+                sub.push(samples[idx].clone());
+            }
+        }
+        let dual = build_dual_lattice_i128(&sub, scale, d);
+        let red = lll_reduce_i128(&dual, 0.99, 25_000);
+        for cand in extract_relation_i128(&red, d) {
+            if is_valid_short_dual_vector(&cand, &r_star, &true_inliers) {
+                ransac_ok = true;
+                ransac_it = it + 1;
+                break;
+            }
+        }
+        if ransac_ok {
+            break;
+        }
+    }
+
+    let mut active: Vec<Vec<f64>> = samples.clone();
+    let mut peeling_ok = false;
+    let mut peeling_rounds = 0usize;
+    let mut recovered_norm_sq = 0i64;
+    let max_rounds = if cr == 0.0 { 2 } else { 4 };
+    for round in 1..=max_rounds {
+        peeling_rounds = round;
+        let take_m = active.len().min(d + 6);
+        let sub = active[..take_m].to_vec();
+        let dual = build_dual_lattice_i128(&sub, scale, d);
+        let red = lll_reduce_i128(&dual, 0.99, 25_000);
+        let mut best_cand: Option<Vec<i64>> = None;
+        let mut best_loss = f64::INFINITY;
+        for cand in extract_relation_i128(&red, d) {
+            let n2: i64 = cand.iter().map(|&x| x.saturating_mul(x)).sum();
+            if n2 > 400 {
+                continue;
+            }
+            let loss = huber_score(&cand, &samples, 0.08);
+            if loss < best_loss {
+                best_loss = loss;
+                best_cand = Some(cand);
+            }
+        }
+        if let Some(ref cand) = best_cand {
+            if is_valid_short_dual_vector(cand, &r_star, &true_inliers) {
+                peeling_ok = true;
+                recovered_norm_sq = cand.iter().map(|&x| x * x).sum();
+                break;
+            }
+            let mut scored: Vec<(f64, Vec<f64>)> = active
+                .into_iter()
+                .map(|v| {
+                    let dot: f64 = cand.iter().zip(v.iter()).map(|(&r, &x)| r as f64 * x).sum();
+                    (mod1_dist(dot), v)
+                })
+                .collect();
+            scored.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+            let keep = ((scored.len() as f64 * 0.85).ceil() as usize).max(d + 4).min(scored.len());
+            active = scored.into_iter().take(keep).map(|x| x.1).collect();
+        } else {
+            for i in (1..active.len()).rev() {
+                let j = (rng.next_u64() as usize) % (i + 1);
+                active.swap(i, j);
+            }
+        }
+    }
+
+    let p_clean = (1.0 - cr).powi(subset_k as i32);
+    D46StressResult {
+        d,
+        B,
+        scale,
+        m,
+        cr,
+        p_clean_subset: p_clean,
+        ransac_success: ransac_ok,
+        ransac_iterations: ransac_it,
+        peeling_success: peeling_ok,
+        peeling_rounds,
+        recovered_norm_sq,
+        lll_row0_dnorm2,
+    }
+}
+
+pub fn run_d46_i128_precision_sweep() -> Vec<D46StressResult> {
+    let d = 46usize;
+    let m = 128usize;
+    let mut results = Vec::new();
+    for B in [12, 18, 22, 24] {
+        results.push(run_d46_i128_single(d, m, B, 0.0, 777));
+    }
+    results
+}
+
+pub fn run_d46_i128_cr_sweep() -> Vec<D46StressResult> {
+    let d = 46usize;
+    let m = 128usize;
+    let B = 24usize;
+    let crs = [0.0_f64, 0.05, 0.10, 0.20];
+    let mut results = Vec::new();
+    for &cr in &crs {
+        results.push(run_d46_i128_single(d, m, B, cr, 777 + (cr * 100.0) as u64));
+    }
+    results
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -610,6 +1029,19 @@ mod tests {
         let scale = (1i64 << (B - 1)).max(64);
         let relative = res.lll_row0_dnorm2 as f64 / (scale as f64 * scale as f64);
         eprintln!("  scale={} relative_row0_dnorm2={:.6}", scale, relative);
+    }
+
+    #[test]
+    fn test_d46_exact_i128_gso_recovery() {
+        let res = run_d46_i128_single(46, 128, 24, 0.0, 777);
+        eprintln!(
+            "i128 GSO d=46 B=24 cr=0.0: lll_row0_min_norm2={}, ransac_success={} ({} iters), peeling_success={} ({} rounds), rec_norm2={}, scale={}",
+            res.lll_row0_dnorm2, res.ransac_success, res.ransac_iterations,
+            res.peeling_success, res.peeling_rounds, res.recovered_norm_sq, res.scale
+        );
+        // Dd-GSO row0_dnorm2 is expected around ~4e11 at B=24, scale=2^23 (not divergent — genuine large norm)
+        assert!(res.lll_row0_dnorm2.abs() < 10_000_000_000_000, "Must not diverge astronomically (>1e13), got {}", res.lll_row0_dnorm2);
+        assert!(res.lll_row0_dnorm2 > 0, "Row0 dnorm2 must be non-zero in dual lattice");
     }
 
 

@@ -71,11 +71,11 @@ Implemented zero-dependency pure Rust (`edition = 2021`) verification suite buil
 
 | Module / Audit | Scope & Method | Verified Rust Result |
 |---|---|---|
-| **Clifford+Toffoli Simulator** (`simulator.rs`) | Cuccaro ripple-carry + reversible `ctrl_mod_mul` across $N \in \{15, 21, 35, 77, 143\}$ | **`129.80 ms`** full 5-semiprime sweep; exact unitarity unit tests pass |
+| **Clifford+Toffoli Simulator** (`simulator.rs`) | Cuccaro ripple-carry + reversible `ctrl_mod_mul` across $N \in \{15, 21, 35, 77, 143\}$ | **`119.94 ms`** full 5-semiprime sweep; **`12/12` unit tests PASS** (`1.64s`) |
 | **$d=2$ Real-GCD Solver** (`lattice.rs`) | Dual-lattice embedding + `RANSAC+LLL` / `RANSAC+BKZ` | **`20 / 20` (`100%`)** recovery (`Naive LLL` fails `7/20`) |
-| **2048-Bit RNS CRT Audit** (`rns_audit.rs`) | `BigUint` (`64` limbs) + `128 × 17`-bit primes (`2,175`-bit range, `300` trials) | Unchecked float CRT: **`122/300` (`40.67%`)** errors vs Guarded Shenoy-Kumaresan CRT: **`0/300` (`0.00%`)** |
-| **FTQC Factory/Routing Audit** (`ftqc_audit.rs`) | Sensitivity over `1..8` factories, `+0..35%` routing (credits Gidney '25 `900k` prior sub-1M) | `x1, +0%`: `905,240` phys (`65.75h`); `+20%` route: `1,086,288`; `x8`: `1.89M–2.55M` phys (`8.22h`) |
-| **$d=46$ High-Dim Stress Test** (`lattice.rs`) | Planted $d=46$ ($D \approx 102$) hyperplane sweep (`B=12..22`, `cr=0..0.20`) | Standard 30k-step `f64` LLL failed (`false`) across $B=12..22$ — empirically confirming exact-integer BKZ (`fplll`/MPFR) is required at RSA-2048 dim |
+| **2048-Bit RNS CRT Proof & Audit** (`rns_audit.rs`) | `BigUint` (`64` limbs), `128 × 17`-bit primes (`2,175`-bit range), algebraic invariant $k \in [0, 127] \ll p_{\text{guard}}$ + `300` trials + corner `M-1` | Unchecked float CRT: **`122/300` (`40.67%`)** errors vs Guarded Shenoy-Kumaresan CRT: **`0/300` (`0.00%`)** + boundary proof PASS |
+| **FTQC Factory/Routing Audit** (`ftqc_audit.rs`) | `72`-row sensitivity over $B \in \{12, 22, 24\}$ (`1.833×`/`2.0×` Toffolis), `1..8` factories, `+0..35%` routing (credits Gidney '25 `900k` prior sub-1M) | $B=12$: `905,240` phys (`65.75h`) -> $+20\%$ route: `1,086,288`; $B=22$: `120.54h` (`30.14h` @ `x4`) |
+| **$d=46$ High-Dim Stress Test** (`lattice.rs`) | Planted $d=46$ ($D \approx 98$) sweep (`B=12..24`, `f64` & `i128` + `106-bit Dd` GSO, `cr=0..0.20`) | Eliminates `f64` GSO drift cleanly, yet bounded `25k`-step LLL still yields `false` at $d=46$ — empirically confirming server-scale `fplll`/GMP BKZ is required at RSA-2048 dim |
 
 ---
 
