@@ -487,4 +487,88 @@ mod tests {
 
         eprintln!("RNS 256-prime algebraic boundary proof: PASS (all invariants hold)");
     }
+
+    #[test]
+    fn test_rns_128x17_bit_underflows_for_2047x2047_bit_mul_explicit() {
+        let res = run_rns_audit_128(10);
+        assert!(res.errors_guarded_crt > 0,
+            "128 primes underflow N^2: expected >0 guarded CRT errors, got {}", res.errors_guarded_crt);
+        eprintln!("128-prime UNDERFLOW proof: {} > 0 errors_guarded_crt (M={} bits < 4096)",
+            res.errors_guarded_crt, res.total_dynamic_bits);
+    }
+
+    #[test]
+    fn test_rns_256_exact_2048bit_mod_mul_adversarial() {
+        let (cases, errors) = verify_256_rns_adversarial_2048_mod_mul();
+        assert_eq!(errors, 0,
+            "256-prime adversarial mod-mul: {} // {} errors", errors, cases);
+        eprintln!("256-prime adversarial mod-mul proof: 0 errors in {} adversarial cases", cases);
+    }
+}
+
+pub fn verify_256_rns_adversarial_2048_mod_mul() -> (usize, usize) {
+    let _n_trials = 25; // 5 adversarial corner cases + 20 random
+    let ctx = RnsContext::new(256);
+    let mut rng = SimpleRng::new(8888);
+    let modulus_2048 = BigUint::random_bits(&mut rng, 2048);
+    // Ensure N is odd
+    let mut n_arr = modulus_2048;
+    if n_arr.limbs[0] % 2 == 0 { n_arr.limbs[0] |= 1; }
+    let n = n_arr;
+
+    // Build N-1 as BigUint
+    let one = BigUint::from_u64(1);
+    let (n_minus_1, _) = n.sub(&one);
+    // 2^2047 - 1
+    let two_pow_2047_minus_1 = {
+        let mut t = BigUint::zero();
+        t.set_bit(2046);
+        let mut s = BigUint::zero();
+        for i in 0..2047 { s.set_bit(i); }
+        s
+    };
+
+    // 5 adversarial corner cases: (0, N-1), (1, N-1), (N-1, N-1), (2^2047-1, 2^2047-1), (N-1, 1)
+    let adversarial_pairs = vec![
+        (BigUint::zero(), n_minus_1.clone()),
+        (one.clone(), n_minus_1.clone()),
+        (n_minus_1.clone(), n_minus_1.clone()),
+        (two_pow_2047_minus_1.clone(), two_pow_2047_minus_1.clone()),
+        (n_minus_1.clone(), one.clone()),
+    ];
+
+    let mut total_errors = 0usize;
+    let mut total_cases = 0usize;
+
+    for (a, b) in adversarial_pairs {
+        total_cases += 1;
+        let prod_exact = a.mul(&b);
+        let (_, expected_mod_n) = prod_exact.div_rem(&n);
+        let (residues, g_res) = ctx.rns_mul(&a, &b);
+        let (_, x_exact) = ctx.crt_reconstruct_both(&residues, g_res);
+        let (_, computed_mod_n) = x_exact.div_rem(&n);
+        if computed_mod_n != expected_mod_n {
+            total_errors += 1;
+            eprintln!("  ADVERSARIAL CASE {} FAILED", total_cases);
+        }
+    }
+
+    // 20 random full-width < N operands
+    for _ in 0..20 {
+        total_cases += 1;
+        let a = BigUint::random_bits(&mut rng, 2047);
+        let b = BigUint::random_bits(&mut rng, 2047);
+        let prod_exact = a.mul(&b);
+        let (_, expected_mod_n) = prod_exact.div_rem(&n);
+        let (residues, g_res) = ctx.rns_mul(&a, &b);
+        let (_, x_exact) = ctx.crt_reconstruct_both(&residues, g_res);
+        let (_, computed_mod_n) = x_exact.div_rem(&n);
+        if computed_mod_n != expected_mod_n {
+            total_errors += 1;
+        }
+    }
+
+    eprintln!("verify_256_rns_adversarial_2048_mod_mul: {} adversarial cases, {} errors",
+        total_cases, total_errors);
+    (total_cases, total_errors)
 }

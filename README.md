@@ -1,6 +1,8 @@
 # streaming-regev-rns
 
-Space-optimized, noise-robust **2D Streaming Regev + Approximate Residue Arithmetic (RNS)** factoring pipeline compiled strictly to explicit **Clifford + Toffoli** gates (`{h, s, sdg, t, tdg, x, z, cx, ccx, reset, measure}` — zero `UnitaryGate` / `Operator` matrices), paired with **RANSAC + LLL/BKZ** dual-lattice outlier filtering and an **RSA-2048 Fault-Tolerant Surface-Code** spacetime analysis.
+> **Experimental Streaming Regev-RNS factoring pipeline with small-instance IBM QPU validation and exploratory RSA-2048 resource estimates.**
+
+Research prototype of a **Streaming Regev + Residue Number System (RNS)** factoring pipeline compiled strictly to explicit **Clifford + Toffoli** gates (`{h, s, sdg, t, tdg, x, z, cx, ccx, reset, measure}` — zero `UnitaryGate` / `Operator` matrices), paired with **RANSAC + LLL/BKZ** dual-lattice filtering and parameterized **RSA-2048 FTQC** sensitivity bounds.
 
 Implemented, debugged, and verified end-to-end using **Callidus CLI (`--privacy` mode)**.
 
@@ -74,11 +76,12 @@ Implemented zero-dependency pure Rust (`edition = 2021`) verification suite buil
 
 | Module / Audit | Scope & Method | Verified Rust Result |
 |---|---|---|
-| **Clifford+Toffoli Simulator** (`simulator.rs`) | Cuccaro ripple-carry + reversible `ctrl_mod_mul` across $N \in \{15, 21, 35, 77, 143\}$ | **`88.95 ms`** full 5-semiprime sweep; **`14/14` unit tests PASS** (`1.97s`, `0` compiler warnings) |
+| **Clifford+Toffoli Simulator** (`simulator.rs`) | Cuccaro ripple-carry + reversible `ctrl_mod_mul` across $N \in \{15, 21, 35, 77, 143\}$ | **`90.35 ms`** full 5-semiprime sweep; **`18/18` unit tests PASS** (`2.16s`, `0` compiler warnings) |
+| **`17`-bit RNS Quantum Channel** (`simulator.rs`) | `57`-qubit Clifford+Toffoli `ctrl_mod_mul` compiled over real `17`-bit RNS primes ($65537, 65543, 131071$) | **`252 / 252` (`100%`)** exact unitary + `0` dirty ancillas (`6,205` CCX, `21,172` total gates @ $p=65537$) |
 | **$d=2$ Real-GCD Solver** (`lattice.rs`) | Dual-lattice embedding + `RANSAC+LLL` / `RANSAC+BKZ` | **`20 / 20` (`100%`)** recovery (`Naive LLL` fails `7/20`) |
-| **RSA-2048 $M > N^2$ RNS Proof & Audit** (`rns_audit.rs`) | `BigUint` (`80` limbs = `5,120`-bit): `128 × 17`-bit (`M = 2,175` bits) vs `256 × 17`-bit (`M = 4,348` bits $> N^2 > 4,096$) + Shenoy-Kumaresan guard prime ($k_{\text{exact}} \in [0, 255] \ll p_{\text{guard}}$) on full `2,047 × 2,047`-bit products | `128`-prime baseline overflows `N^2`: **`100/100`** errors vs **`256`-prime guarded CRT: `0/100` (`0.00%`)** + corner `M-1` PASS |
+| **RSA-2048 $M > N^2$ RNS Proof & Audit** (`rns_audit.rs`) | `BigUint` (`80` limbs = `5,120`-bit): `128 × 17`-bit (`M = 2,175` bits) vs `256 × 17`-bit (`M = 4,348` bits $> N^2 > 4,096$) + guard prime ($k_{\text{exact}} \in [0, 255] \ll p_{\text{guard}}$) + `25` adversarial/random `2048`-bit mod-mul vectors | `128`-prime overflows `N^2`: **`100/100`** errors vs **`256`-prime guarded CRT: `0/100`** + **`0/25`** adversarial mod-mul errors + corner `M-1` PASS |
 | **FTQC Factory/Routing Audit** (`ftqc_audit.rs`) | `72`-row sensitivity over $B \in \{12, 22, 24\}$, `1..8` factories, `+0..35%` routing + single-base `256`-RNS Toffoli accounting | **Conditional zero-routing baseline** ($B=12$): `905,240` phys (`65.75h`) $\to +20\%$ route: `1,086,288` (`> 1M`); single-base `256`-RNS = `20.58B` Toffolis (`2×` vs dual-base `10.29B`) |
-| **$d=46$ High-Dim Stress Test** (`lattice.rs`) | **Planted synthetic** $d=46$ ($D \approx 98$) sweep (`B=12..24`, `f64` & `i128` basis updates + **`106-bit Dd` floating-point GSO** — *not* exact-rational GSO or real RSA-2048 shots) | Eliminates `f64` GSO drift cleanly, yet bounded LLL yields `false` (`ransac`/`peeling`) at $d=46$ — empirically confirming server-scale `fplll`/GMP BKZ is required at RSA-2048 dim |
+| **$d=46$ High-Dim Stress Test** (`lattice.rs`) | **Planted synthetic** $d=46$ ($D \approx 98$) with overflow-safe `106-bit` `Dd::from_i128` + full `Dd` GSO + **blind non-oracle `huber_score` selection** (not exact-rational `BigInt` GSO, not real RSA-2048 shots) | Eliminates `f64` truncation cleanly (`test_dd_from_i128_preserves_106_bits` PASS), yet bounded LLL records `false` (`ransac`/`peeling`) at $d=46$ — empirically confirming server-scale `fplll`/GMP BKZ is required |
 
 ---
 
@@ -96,6 +99,11 @@ python3 ibm_hardware_validation.py
 # Pure Rust (zero external dependencies) tests & gap-closure benchmark:
 cd rust_regev && cargo test && cargo build --release && ./target/release/streaming_regev_rs
 ```
+
+### Explicit Limitations & Scope
+* **RSA-2048 FTQC (`905,240` physical qubits):** Exploratory, parameterized zero-routing lower bound (`+20%` routing = `1,086,288 > 1M`); physical 2D routing, syndrome decoder bandwidth, factory buffer stalls, and empirical vs analytical per-channel CCX cost (`6,205` compiled Cuccaro-Barenco vs `2,312` analytical $8 w^2$) are not yet unified into a full placed-and-routed surface-code compilation.
+* **High-Dimensional Lattice ($d=46$):** Pure-Rust bounded LLL uses planted synthetic dual lattices and `106-bit Dd` GSO, not real RSA-2048 quantum measurements or arbitrary-precision `fplll`/GMP BKZ.
+* **Quantum Execution Scale:** Real unitary & QPU verification covers small semiprimes ($N \le 143$) plus single `17`-bit RNS channel `ctrl_mod_mul` (`57` qubits), not multi-channel CRT arithmetic on live hardware.
 
 Full detailed findings and JSON reports: [`BOSS_CHALLENGE_REPORT.md`](BOSS_CHALLENGE_REPORT.md), [`part1_circuit_report.json`](part1_circuit_report.json), [`part2_noise_recovery_report.json`](part2_noise_recovery_report.json), [`part3_rsa2048_showdown.json`](part3_rsa2048_showdown.json), [`part4_ibm_hardware_report.json`](part4_ibm_hardware_report.json), and [`part5_rust_gap_closure_report.json`](part5_rust_gap_closure_report.json).
 

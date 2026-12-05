@@ -96,6 +96,17 @@ fn main() {
     println!("  256 primes: M={} bits > 4096, errors_approx={}, errors_guarded={}",
         rns_256_res.total_dynamic_bits, rns_256_res.errors_approx_crt, rns_256_res.errors_guarded_crt);
 
+    println!("\n--- GAP #2b: 256-RNS Adversarial 2048-bit Mod-Mul ---");
+    let (rns_256_adv_cases, rns_256_adv_errors) = rns_audit::verify_256_rns_adversarial_2048_mod_mul();
+    println!("  adversarial cases={}, errors={}", rns_256_adv_cases, rns_256_adv_errors);
+
+    println!("\n--- GAP #1b: 17-bit RNS Quantum Channel (Full Clifford+Toffoli ctrl_mod_mul) ---");
+    let rns_quantum_res = simulator::verify_17bit_rns_ctrl_mod_mul_quantum();
+    println!("  prime={}, bits={}, total_qubits={}, ccx_count={}, total_gates={}, tests_passed={}, tests_total={}",
+        rns_quantum_res.prime, rns_quantum_res.bits, rns_quantum_res.total_qubits,
+        rns_quantum_res.ccx_count, rns_quantum_res.total_gates,
+        rns_quantum_res.tests_passed, rns_quantum_res.tests_total);
+
     println!("\n--- GAP #1: RSA-2048 FTQC Factory Throughput & Routing ---");
     let ftqc_res = ftqc_audit::run_ftqc_audit();
     println!("{}", ftqc_res.comparison_table);
@@ -131,6 +142,8 @@ fn main() {
             r#""d46_f64_precision":[{}],"d46_f64_cr":[{}],"d46_i128_precision":[{}],"d46_i128_cr":[{}],"#,
             r#""d46_finding":{{"f64_b12_dnorm2":{},"f64_b22_dnorm2":{},"i128_b12_dnorm2":{},"i128_b22_dnorm2":{},"toffoli_ratio":{:.3}}},"#,
             r#""rns_audit":{{"primes_128":{{"n":{},"m_bits":{},"n_trials":{},"err_guarded":{}}},"primes_256":{{"n":{},"m_bits":{},"n_trials":{},"err_guarded":{}}}}},"#,
+            r#""rns_256_adversarial_cases":{},"rns_256_adversarial_errors":{},"#,
+            r#""rns_17bit_quantum_channel":{{"prime":{},"bits":{},"total_qubits":{},"ccx_count":{},"total_gates":{},"tests_passed":{},"tests_total":{}}},"#,
             r#""ftqc":{{"toffolis":{:.0},"rns_256_toffolis":{:.0},"base_phys":{},"sub1m":"conditional_zero_routing_baseline_only","assumptions_status":"conditional_zero_routing_baseline_not_full_arch_validation","sweep":[{}]}}"#
         ),
         sim_total_ms, sim_json.join(","), d2_json.join(","),
@@ -142,6 +155,11 @@ fn main() {
         rns_128_res.n_trials, rns_128_res.errors_guarded_crt,
         rns_256_res.rns_primes, rns_256_res.total_dynamic_bits,
         rns_256_res.n_trials, rns_256_res.errors_guarded_crt,
+        rns_256_adv_cases, rns_256_adv_errors,
+        rns_quantum_res.prime, rns_quantum_res.bits,
+        rns_quantum_res.total_qubits, rns_quantum_res.ccx_count,
+        rns_quantum_res.total_gates, rns_quantum_res.tests_passed,
+        rns_quantum_res.tests_total,
         ftqc_res.total_toffolis, ftqc_res.rns_single_base_256_toffolis,
         ftqc_res.base_compute_mem_phys, ftqc_json.join(",")
     );

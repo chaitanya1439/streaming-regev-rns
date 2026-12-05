@@ -1,8 +1,10 @@
-# Noise-Robust Streaming Regev + Approximate RNS — Boss Challenge Report
+# Experimental Streaming Regev-RNS Factoring Pipeline — Technical Audit Report
+
+> **Scope Statement:** Experimental Streaming Regev-RNS factoring pipeline with small-instance IBM QPU validation and exploratory RSA-2048 resource estimates (sub-million physical qubits and full-scale $d=46$ lattice recovery are **not** yet end-to-end validated).
 
 ## Overview
 
-Complete end-to-end implementation of a Clifford+Toffoli Streaming Regev factoring engine with:
+Research prototype of a Clifford+Toffoli Streaming Regev factoring engine with:
 - Pure Clifford+Toffoli gate set ({h,s,sdg,t,tdg,x,z,cx,ccx,reset,measure})
 - Genuine Toffoli-based modular arithmetic (Barenco V-chain decomposition)
 - **SparseStatevector** — exact sparse simulation matching Qiskit statevector (max diff = 0.00)
@@ -111,8 +113,9 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 | RANSAC+BKZ 25% corruption | ✅ PASS | All 5 N recover (p,q) at cr=0.25 |
 | Naive LLL degradation | ✅ VERIFIED | Naive fails N=21 at cr=0%; N=35 at cr=15%,20%; N=77 at cr=0%,15%,20%; N=143 at ALL cr |
 | RSA-2048 FTQC estimate | ⚠️ CONDITIONAL MODEL | `905,240` phys / `65.8h` @ 0% routing + fixed heuristic component assumptions (`+20%` routing = `1,086,288 > 1M`) |
-| RNS $M > N^2$ CRT arithmetic | ✅ VERIFIED (`256` primes) | `256 × 17`-bit (`M=4,348` bits $> 4,096$) gets `0/100` guarded CRT errors; `128` primes (`2,175` bits) fails `100/100` on `2047×2047`-bit products |
-| `d=46` planted synthetic LLL | ⚠️ LIMIT CONFIRMED | `i128` + `106-bit Dd` GSO avoids float drift, but bounded LLL yields `ransac_success: false`, `peeling_success: false` (needs `fplll`/GMP BKZ) |
+| RNS $M > N^2$ CRT arithmetic | ✅ VERIFIED (`256` primes) | `256 × 17`-bit (`M=4,348` bits $> 4,096$) gets `0/100` guarded CRT + `0/25` adversarial `2048`-bit mod-mul errors; `128` primes fails `100/100` on `2047×2047`-bit products |
+| `17`-bit RNS quantum `ctrl_mod_mul` | ✅ VERIFIED (`57` qubits) | `252/252` exact unitaries over real `17`-bit primes (`65537, 65543, 131071`) with `0` ancilla leaks (`6,205` CCX / `21,172` gates @ $p=65537$) |
+| `d=46` planted synthetic LLL | ⚠️ LIMIT CONFIRMED | Overflow-safe `106-bit Dd` + blind `huber_score` (no oracle peeking); bounded LLL yields `ransac_success: false`, `peeling_success: false` (needs `fplll`/GMP BKZ) |
 | Boss fix verification | ✅ RECONCILED | Literature table corrected (Gidney & Ekerå `6,189`), logical `1,244` (`0.61n`), zero-routing caveat explicit |
 
 ---
@@ -132,6 +135,7 @@ Benchmark on 5 semiprimes at 4 corruption rates (cr = 0%, 15%, 20%, 25%):
 | `part3_rsa2048_showdown.json` | Part 3 output: RSA-2048 resource estimates |
 | `ibm_hardware_validation.py` | Part 4: Live IBM Quantum `ibm_marrakesh` validation |
 | `part4_ibm_hardware_report.json` | Part 4 output: `ibm_marrakesh` QPU counts & lattice recovery |
+| `rust_regev/` & `part5_rust_gap_closure_report.json` | Part 5 pure-Rust verification suite (`18/18` tests, `0` warnings) & full report |
 | `BOSS_CHALLENGE_REPORT.md` | This file |
 
 ---

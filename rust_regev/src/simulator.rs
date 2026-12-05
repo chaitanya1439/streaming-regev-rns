@@ -758,4 +758,112 @@ mod tests {
         let res = simulate_streaming_iqpe(&inst, 3, 24, 42);
         assert!(res.good_samples >= 18, "Expected strong N=15 phase capture, got {}/24", res.good_samples);
     }
+
+    #[test]
+    fn test_17bit_rns_prime_ctrl_mod_mul_unitary_exact() {
+        let res = verify_17bit_rns_ctrl_mod_mul_quantum();
+        assert!(res.tests_passed == res.tests_total,
+            "RNS 17-bit quantum channel: {} / {} passed, qubits={}, ccx={}",
+            res.tests_passed, res.tests_total, res.total_qubits, res.ccx_count);
+    }
+}
+
+pub struct RnsQuantumCheckResult {
+    pub prime: u64,
+    pub bits: usize,
+    pub total_qubits: usize,
+    pub ccx_count: usize,
+    pub total_gates: usize,
+    pub tests_passed: usize,
+    pub tests_total: usize,
+}
+
+/// Build a full 17-bit RNS controlled modular multiplier circuit
+/// and verify exact unitary operation for multiple (b, y) inputs.
+/// Uses 1 ctrl + 17 y-reg + 18 acc + 1 cmp + 1 g-anc + 18 k-reg + 1 anc_z = 57 qubits
+pub fn verify_17bit_rns_ctrl_mod_mul_quantum() -> RnsQuantumCheckResult {
+    let primes_list = [65537u64, 65543u64, 131071u64];
+    let mut total_passed = 0usize;
+    let mut total_tests = 0usize;
+    let mut last_result = RnsQuantumCheckResult {
+        prime: 0, bits: 0, total_qubits: 0, ccx_count: 0, total_gates: 0,
+        tests_passed: 0, tests_total: 0,
+    };
+
+    for &p in &primes_list {
+        let n_bits = (64 - p.leading_zeros()) as usize; // 17 for all
+        let w = n_bits + 1; // 18
+        let ctrl = 0usize;
+        let y_reg: Vec<usize> = (1..1 + n_bits).collect(); // 1..18 (17 qubits)
+        let acc: Vec<usize> = (1 + n_bits..1 + n_bits + w).collect(); // 18..36 (18 qubits)
+        let cmp = 1 + n_bits + w; // 36
+        let g = cmp + 1; // 37
+        let k_reg: Vec<usize> = (g + 1..g + 1 + w).collect(); // 38..56 (18 qubits)
+        let anc_z = g + 1 + w; // 56
+        let total_qubits = anc_z + 1; // 57
+
+        // Track gate counts for the first prime (apply one ctrl_mod_mul for counting)
+        let mut sv_dummy = SparseStatevector::zero();
+        if p == 65537 {
+            let test_y = 3u64;
+            sv_dummy.x(ctrl);
+            for i in 0..n_bits {
+                if ((test_y >> i) & 1) == 1 { sv_dummy.x(y_reg[i]); }
+            }
+            ctrl_mod_mul(&mut sv_dummy, ctrl, &y_reg, &acc, cmp, g, &k_reg, anc_z, 2, p);
+        }
+
+        let test_vals = [1u64, 2, 3, 5, 7, p / 2, p - 2];
+        for &b_const in &[2u64, 3, 5, 7, 11, 13] {
+            for &y_val in &test_vals {
+                if y_val >= p || b_const >= p { continue; }
+                for ctrl_bit in [0u64, 1u64] {
+                    total_tests += 1;
+                    let mut sv = SparseStatevector::zero();
+                    if ctrl_bit == 1 { sv.x(ctrl); }
+                    for i in 0..n_bits {
+                        if ((y_val >> i) & 1) == 1 { sv.x(y_reg[i]); }
+                    }
+                    ctrl_mod_mul(&mut sv, ctrl, &y_reg, &acc, cmp, g, &k_reg, anc_z, b_const, p);
+                    let expected_y = if ctrl_bit == 1 { (b_const * y_val) % p } else { y_val };
+                    if sv.amps.len() == 1 {
+                        let (&state, amp) = sv.amps.iter().next().unwrap();
+                        if (amp.re - 1.0).abs() < 1e-10 && amp.im.abs() < 1e-10 {
+                            let got_y = (state >> 1) & ((1u64 << n_bits) - 1);
+                            if got_y == expected_y {
+                                let ancilla_bits = state & !((1u64 << (1 + n_bits)) - 1);
+                                if ancilla_bits == 0 {
+                                    total_passed += 1;
+                                    continue;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Track gates for the first prime only
+        if last_result.prime == 0 {
+            last_result = RnsQuantumCheckResult {
+                prime: p,
+                bits: n_bits,
+                total_qubits,
+                ccx_count: sv_dummy.stats.ccx_count,
+                total_gates: sv_dummy.stats.total_gates,
+                tests_passed: 0,
+                tests_total: 0,
+            };
+        }
+    }
+
+    last_result.tests_passed = total_passed;
+    last_result.tests_total = total_tests;
+    eprintln!(
+        "verify_17bit_rns_ctrl_mod_mul_quantum: prime={} bits={} total_qubits={} ccx={} gates={} tests={}/{} passed",
+        last_result.prime, last_result.bits, last_result.total_qubits,
+        last_result.ccx_count, last_result.total_gates,
+        last_result.tests_passed, last_result.tests_total
+    );
+    last_result
 }
