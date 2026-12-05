@@ -4,7 +4,7 @@
 Executes on real 156-qubit IBM Quantum hardware (`ibm_marrakesh`) via SamplerV2:
 1. `bell_calibration_anchor`: 2-qubit hardware baseline.
 2. `n21_streaming_iqpe_d2`: 6-qubit Streaming Regev IQPE for N=21 (generators [8, 1]), targeting (3, 7).
-3. `rns_parallel_4ch_mod_3_5_7_11`: 4 simultaneous RNS period kernels (mod 3, 5, 7, 11) across 14 qubits.
+3. `rns_parallel_4ch_mod_3_5_7_11`: 4 simultaneous RNS period kernels (mod 3, 5, 7, 11) across 16 qubits.
 4. `regev_n15_d4`, `regev_n15_d8`, `regev_n15_d16`, `regev_n15_d46`:
    Scaled d-dimensional Streaming Regev circuits (N=15, recycled 1 ctrl + 4 y-reg) testing
    where real NISQ hardware preserves valid lattice relations vs decoheres, feeding raw QPU
@@ -200,19 +200,26 @@ def check_mod_relation_n15(r: List[int], generators: List[int]) -> Tuple[bool, T
 def bitstrings_to_phase_samples(counts: Dict[str, int], d: int, max_samples: int = 128) -> List[List[float]]:
     """Expand Qiskit little-endian measurement bitstrings into d-dim phase vectors in {0.0, 0.5}."""
     expanded: List[List[float]] = []
-    # Sort most frequent first, then sample proportionally up to max_samples
-    total = sum(counts.values())
-    for bitstr, cnt in sorted(counts.items(), key=lambda kv: -kv[1]):
+    for bitstr, cnt in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
         clean = bitstr.replace(" ", "")
         # Qiskit right-most char is cl[0]
         bits = [int(clean[len(clean) - 1 - j]) for j in range(d)]
         phase_vec = [0.5 if b == 1 else 0.0 for b in bits]
-        n_rep = max(1, round((cnt / max(1, total)) * max_samples))
-        for _ in range(n_rep):
+        for _ in range(cnt):
             expanded.append(phase_vec)
-            if len(expanded) >= max_samples:
+            if max_samples > 0 and len(expanded) >= max_samples:
                 return expanded
-    return expanded[:max_samples]
+    return expanded
+
+
+def bitstrings_unique_sorted(counts: Dict[str, int], d: int) -> List[List[float]]:
+    """Return deterministic (-count, bitstr)-sorted unique phase vectors without duplicate saturation."""
+    unique_vecs: List[List[float]] = []
+    for bitstr, _cnt in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
+        clean = bitstr.replace(" ", "")
+        bits = [int(clean[len(clean) - 1 - j]) for j in range(d)]
+        unique_vecs.append([0.5 if b == 1 else 0.0 for b in bits])
+    return unique_vecs
 
 
 def analyze_d_experiment(
@@ -237,12 +244,15 @@ def analyze_d_experiment(
             exact_parity_shots += cnt
 
     parity_fidelity = round(exact_parity_shots / max(1, total_shots), 4)
-    samples = bitstrings_to_phase_samples(counts, d, max_samples=max(d + 16, 80))
+    all_samples = bitstrings_to_phase_samples(counts, d, max_samples=0)
+    unique_samples = bitstrings_unique_sorted(counts, d)
 
-    # Run fpylll solver on first (d+12) high-frequency samples
-    sub = samples[: min(len(samples), d + 12)]
+    # Use deduplicated high-frequency bitstrings first so a single dominant bin cannot mask other orthogonal samples;
+    # fall back to raw expanded samples only when fewer than (d+12) unique bitstrings exist (e.g. ideal noiseless sims).
+    basis_pool = unique_samples if len(unique_samples) >= d + 4 else (unique_samples + all_samples)
+    sub = basis_pool[: min(len(basis_pool), d + 12)]
     basis = build_dual_integer_matrix(sub, scale, d)
-    res = solve_integer_basis_fpylll(basis, d, samples_for_scoring=samples, block_size=20)
+    res = solve_integer_basis_fpylll(basis, d, samples_for_scoring=all_samples, block_size=20)
     cands = res.get("candidates") or ([] if not res.get("recovered_vector") else [res["recovered_vector"]])
 
     best_rel = []
@@ -308,7 +318,8 @@ def simulate_dynamic_circuit_exact(qc: QuantumCircuit, shots: int = 128, seed: i
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Live IBM QPU Scaled Validation (N=21, 4-Ch RNS, d=4..46)")
-    parser.add_argument("--dry-run", action="store_true", help="Verify noiseless StatevectorSampler & transpile only (no live QPU job)")
+    parser.add_argument("--sim-only", action="store_true", help="Run full 7-circuit noiseless Statevector + fpylll check only (no IBM API call)")
+    parser.add_argument("--dry-run", action="store_true", help="Verify noiseless Statevector & transpile only (no live QPU job)")
     parser.add_argument("--shots", type=int, default=512, help="Shots per circuit (default: 512)")
     parser.add_argument("--backend", type=str, default="ibm_marrakesh", help="Target IBM QPU backend")
     parser.add_argument("--out", type=str, default="part7_ibm_scaled_qpu_report.json")
@@ -328,10 +339,10 @@ def main() -> None:
     print("=" * 74)
     print(" Step 1: Noiseless Dynamic Statevector Verification Before QPU Submission")
     print("=" * 74)
-    for qc_item in [bell_qc, n21_qc, rns4_qc, d4_qc, d8_qc]:
+    for qc_item in [bell_qc, n21_qc, rns4_qc, d4_qc, d8_qc, d16_qc, d46_qc]:
         cnts = simulate_dynamic_circuit_exact(qc_item, shots=64, seed=42)
         top3 = sorted(cnts.items(), key=lambda kv: -kv[1])[:3]
-        print(f"  [SIM OK] {qc_item.name:<30} unique={len(cnts):<3} top={top3}")
+        print(f"  [SIM OK] {qc_item.name:<30} unique={len(cnts):<3} top={[(k[:12] + ('...' if len(k)>12 else ''), v) for k, v in top3]}")
         if qc_item is bell_qc:
             assert set(cnts.keys()).issubset({"00", "11"}), f"Bell sim failed: {cnts}"
         elif qc_item is n21_qc:
@@ -344,6 +355,19 @@ def main() -> None:
         elif qc_item is d8_qc:
             sim_d8 = analyze_d_experiment("sim_d8", 8, gens8, cnts)
             assert sim_d8["multidim_parity_fidelity"] == 1.0, f"d8 parity sim failed: {sim_d8}"
+            assert sim_d8["mod15_relation_verified"], f"d8 fpylll ideal sim failed: {sim_d8}"
+        elif qc_item is d16_qc:
+            sim_d16 = analyze_d_experiment("sim_d16", 16, gens16, cnts)
+            assert sim_d16["multidim_parity_fidelity"] == 1.0, f"d16 parity sim failed: {sim_d16}"
+            assert sim_d16["mod15_relation_verified"], f"d16 fpylll ideal sim failed: {sim_d16}"
+        elif qc_item is d46_qc:
+            sim_d46 = analyze_d_experiment("sim_d46", 46, gens46, cnts)
+            assert sim_d46["multidim_parity_fidelity"] == 1.0, f"d46 parity sim failed: {sim_d46}"
+            assert sim_d46["mod15_relation_verified"], f"d46 fpylll ideal sim failed: {sim_d46}"
+
+    if args.sim_only:
+        print("\nFull 7-circuit noiseless Statevector + fpylll check passed (skipping IBM API call).")
+        return
 
     api_key = os.environ.get("IBM_QUANTUM_API_KEY", "")
     crn = os.environ.get("IBM_QUANTUM_CRN", "")

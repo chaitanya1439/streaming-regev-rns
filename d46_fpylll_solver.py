@@ -146,7 +146,7 @@ def solve_integer_basis_fpylll(
             mat[r, c] = int(basis_rows[r][c])
 
     t0 = time.time()
-    LLL.reduction(mat)
+    LLL.reduction(mat, method="proved", float_type="mpfr", precision=mpfr_precision)
     lll_s = time.time() - t0
 
     def extract_candidates(reduced: IntegerMatrix) -> List[List[int]]:
@@ -181,7 +181,12 @@ def solve_integer_basis_fpylll(
     if need_bkz:
         used_bkz = True
         t1 = time.time()
-        BKZ.reduction(mat, BKZ.Param(block_size=min(block_size, dim), max_loops=8))
+        BKZ.reduction(
+            mat,
+            BKZ.Param(block_size=min(block_size, dim), max_loops=8),
+            float_type="mpfr",
+            precision=mpfr_precision,
+        )
         bkz_s = time.time() - t1
         cands = extract_candidates(mat)
 
